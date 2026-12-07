@@ -176,7 +176,7 @@ function render(){
 function sheet(doc,F,v){const W=F.W*72,H=F.H*72,gap=10,gx=(612-2*W-gap)/2,gy=(792-2*H-gap)/2,g=pdfG(doc);for(let a=0;a<2;a++)for(let c=0;c<2;c++)draw(g,F,v,gx+c*(W+gap),gy+a*(H+gap))}
 function safe(s){return s.replace(/[^A-Za-z0-9 ._-]+/g,'').trim().replace(/\s+/g,' ')}
 async function save(name,doc){const msg=$('msg');let d=null;try{d=window.claude&&await window.claude.use('downloads')}catch(e){}
- try{if(d){await d.save({filename:name,data:doc.output('blob')})}else{const url=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}msg.textContent='Saved '+name+'.'}
+ try{if(d){await d.save({filename:name,data:doc.output('blob')})}else{const url=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}msg.textContent='Saved '+name+'.';const note=await archive(name,doc);if(note)msg.textContent+=' '+note}
  catch(e){msg.textContent=e&&e.code==='declined'?'Save cancelled.':'Could not save: '+(e&&e.message||'unknown error')}}
 function mkdoc(){return new window.jspdf.jsPDF({unit:'pt',format:'letter'})}
 $('pdf1').onclick=()=>{if(!S.row)return;const F=FORMS[$('frm').value],doc=mkdoc();sheet(doc,F,vals(S.row));save($('frm').value+' Endorsement - '+safe(S.row.n)+'.pdf',doc)};
@@ -207,27 +207,42 @@ function applyBuf(buf,label){
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;applyBuf(await f.arrayBuffer(),f.name)};
 const MS={cid:'172b7e73-62e2-42e1-bdb7-8fd2c7494556',tid:'08e61745-5193-422e-b98f-80de1f581f6c',
  share:'https://transpacacademy.sharepoint.com/:x:/s/AeroGuardDVTGroundTraining/IQAP9PHCr2XETLVyA6GOFWTCAau6RLwTGAsZ2DRxc0BBr20?e=LhQxdX',
- scopes:['Files.Read.All','Sites.Read.All']};
-let msal=null;
+ scopesW:['Files.ReadWrite.All','Sites.Read.All'],scopesR:['Files.Read.All','Sites.Read.All'],folder:'Endorsement Records'};
+let msal=null,WR=false,REC=null;
 function msalApp(){if(msal)return msal;if(!window.msal)return null;
  msal=new window.msal.PublicClientApplication({auth:{clientId:MS.cid,authority:'https://login.microsoftonline.com/'+MS.tid,redirectUri:location.origin+location.pathname},cache:{cacheLocation:'localStorage'}});return msal}
-async function token(interactive){const app=msalApp();if(!app)throw new Error('Microsoft sign-in library did not load.');
- await app.initialize&&app.initialize();
+async function token(interactive,scopes){const app=msalApp();if(!app)throw new Error('Microsoft sign-in library did not load.');
+ if(app.initialize)await app.initialize();
  const redir=await app.handleRedirectPromise().catch(()=>null);
- let acct=(redir&&redir.account)||app.getAllAccounts()[0];
- if(acct){try{return (await app.acquireTokenSilent({scopes:MS.scopes,account:acct})).accessToken}catch(e){}}
+ const acct=(redir&&redir.account)||app.getAllAccounts()[0];
+ if(acct){try{return (await app.acquireTokenSilent({scopes,account:acct})).accessToken}catch(e){}}
  if(!interactive)return null;
- try{return (await app.acquireTokenPopup({scopes:MS.scopes,account:acct})).accessToken}
- catch(e){if(e&&/popup|blocked|window/i.test(e.errorCode+e.message)){await app.acquireTokenRedirect({scopes:MS.scopes});return null}throw e}}
+ try{return (await app.acquireTokenPopup({scopes,account:acct})).accessToken}
+ catch(e){if(e&&/popup|blocked|window/i.test(e.errorCode+e.message)){await app.acquireTokenRedirect({scopes});return null}throw e}}
+async function anyToken(interactive){
+ let t=null;
+ try{t=await token(interactive,MS.scopesW);if(t){WR=true;return t}}catch(e){if(!interactive)throw e}
+ t=await token(interactive,MS.scopesR);WR=false;return t}
+const shareId=()=>'u!'+btoa(MS.share).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
 async function loadMs(interactive){
  $('anote').textContent=interactive?'Signing in...':'';
- try{const t=await token(interactive);if(!t){return}
+ try{const t=await anyToken(interactive);if(!t){return}
   $('anote').textContent='Loading class data...';
-  const id='u!'+btoa(MS.share).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
-  const r=await fetch('https://graph.microsoft.com/v1.0/shares/'+id+'/driveItem/content',{headers:{Authorization:'Bearer '+t}});
+  const H={Authorization:'Bearer '+t},base='https://graph.microsoft.com/v1.0/shares/'+shareId()+'/driveItem';
+  const r=await fetch(base+'/content',{headers:H});
   if(!r.ok)throw new Error(r.status===403||r.status===404?'Your account cannot open the endorsement workbook. Ask Hayden to share it with you.':'Could not load the workbook (error '+r.status+').');
-  if(applyBuf(await r.arrayBuffer(),'AeroGuard Endorsements.xlsx')){$('anote').textContent='Signed in.';$('signin').textContent='Reload class data'}}
+  try{const m=await (await fetch(base+'?$select=id,parentReference',{headers:H})).json();REC=m&&m.parentReference&&m.parentReference.driveId?{driveId:m.parentReference.driveId,parentId:m.parentReference.id}:null}catch(e){REC=null}
+  if(applyBuf(await r.arrayBuffer(),'AeroGuard Endorsements.xlsx')){$('anote').textContent='Signed in.'+(WR&&REC?' Saved slips are also filed in the Endorsements channel.':'');$('signin').textContent='Reload class data'}}
  catch(e){$('anote').textContent=(e&&e.message)||'Sign-in failed.';$('manual').open=true}}
+async function archive(name,doc){
+ if(!WR||!REC)return '';
+ try{const t=await token(false,MS.scopesW);if(!t)return 'Not filed in Teams (sign in again).';
+  const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const fn=ds+' '+name.replace(/\.pdf$/i,'')+(S.ins?' - '+safe(S.ins):'')+'.pdf';
+  const url='https://graph.microsoft.com/v1.0/drives/'+REC.driveId+'/items/'+REC.parentId+':/'+encodeURIComponent(MS.folder)+'/'+encodeURIComponent(fn)+':/content?@microsoft.graph.conflictBehavior=rename';
+  const r=await fetch(url,{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':'application/pdf'},body:doc.output('blob')});
+  return r.ok?'Copy filed in Teams: Endorsements / '+MS.folder+'.':'Not filed in Teams (error '+r.status+').'}
+ catch(e){return 'Not filed in Teams.'}}
 $('signin').onclick=()=>loadMs(true);
 window.addEventListener('load',()=>{setTimeout(()=>loadMs(false),0)});
 $('ins').onchange=()=>{S.ins=$('ins').value;lsSet('ag-ins',S.ins);if($('mine').checked)fillClasses();else render()};
