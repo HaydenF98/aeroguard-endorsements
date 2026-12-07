@@ -212,6 +212,7 @@ function applyBuf(buf,label){
  catch(err){DATA={synced:'',instructors:[],rows:[]};setLoaded(false);$('anote').textContent=err.message||'Could not read that file.';fillClasses();return false}}
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;applyBuf(await f.arrayBuffer(),f.name)};
 const MS={cid:'172b7e73-62e2-42e1-bdb7-8fd2c7494556',tid:'08e61745-5193-422e-b98f-80de1f581f6c',
+ host:'transpacacademy.sharepoint.com',site:'/sites/AeroGuardDVTGroundTraining',file:'Endorsements/AeroGuard Endorsements.xlsx',
  share:'https://transpacacademy.sharepoint.com/:x:/s/AeroGuardDVTGroundTraining/IQAP9PHCr2XETLVyA6GOFWTCAau6RLwTGAsZ2DRxc0BBr20?e=LhQxdX',
  scopesW:['Files.ReadWrite.All','Sites.Read.All'],scopesR:['Files.Read.All','Sites.Read.All'],folder:'Endorsement Records'};
 let msal=null,WR=false,REC=null;
@@ -237,9 +238,14 @@ async function loadMs(interactive){
  step(10,interactive?'Signing in...':'Checking sign-in...');
  try{const t=await anyToken(interactive);if(!t){$('prog').hidden=true;sb.disabled=false;sb.textContent=sb.dataset.t;$('anote').textContent='';return}
   step(35,'Finding the workbook...');
-  const H={Authorization:'Bearer '+t},base='https://graph.microsoft.com/v1.0/shares/'+shareId()+'/driveItem';
+  const H={Authorization:'Bearer '+t},G='https://graph.microsoft.com/v1.0';
+  let base=G+'/shares/'+shareId()+'/driveItem';
+  try{const si=await fetch(G+'/sites/'+MS.host+':'+MS.site,{headers:H});
+   if(si.ok){const sid=(await si.json()).id;
+    const pb=G+'/sites/'+sid+'/drive/root:/'+MS.file.split('/').map(encodeURIComponent).join('/');
+    if((await fetch(pb+'?$select=id',{headers:H})).ok)base=pb}}catch(e){}
   step(55,'Downloading the workbook...');
-  const r=await fetch(base+'/content',{headers:H});
+  const r=await fetch(base+(base.includes('/root:/')?':/content':'/content'),{headers:H});
   if(!r.ok)throw new Error(r.status===403||r.status===404?'Your account cannot open the endorsement workbook. Ask Hayden to share it with you.':'Could not load the workbook (error '+r.status+').');
   try{const m=await (await fetch(base+'?$select=id,parentReference',{headers:H})).json();REC=m&&m.parentReference&&m.parentReference.driveId?{driveId:m.parentReference.driveId,parentId:m.parentReference.id}:null}catch(e){REC=null}
   step(85,'Reading class data...');
