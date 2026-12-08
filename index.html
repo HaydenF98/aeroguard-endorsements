@@ -195,8 +195,9 @@ async function save(name,doc){const msg=$('msg');let d=null;try{d=window.claude&
 function mkdoc(){return new window.jspdf.jsPDF({unit:'pt',format:'letter'})}
 $('pdf1').onclick=()=>{if(!S.row)return;const F=FORMS[$('frm').value],doc=mkdoc();sheet(doc,F,vals(S.row));save($('frm').value+' Endorsement - '+safe(S.row.n)+'.pdf',doc)};
 $('pdfc').onclick=()=>{const t=$('frm').value;const rs=rowsFor(S.cls).filter(([r])=>r.f===t&&(!$('onlyc').checked||r.x));if(!rs.length){$('msg').textContent='No '+t+' students in this class'+($('onlyc').checked?' with a completed course':'')+'.';return}
- const doc=mkdoc();rs.forEach(([r],k)=>{if(k)doc.addPage();const v=vals(r);v.start=r.s;v.end=r.e;sheet(doc,FORMS[t],v)});
- save(t+' Endorsements - '+safe(S.cls)+' ('+rs.length+').pdf',doc)};
+ const F=FORMS[t],doc=mkdoc(),W=F.W*72,H=F.H*72,gap=10,gx=(612-2*W-gap)/2,gy=(792-2*H-gap)/2,g=pdfG(doc);
+ rs.forEach(([r],k)=>{const q=k%4;if(k&&q===0)doc.addPage();const v=vals(r);v.start=r.s;v.end=r.e;draw(g,F,v,gx+(q%2)*(W+gap),gy+Math.floor(q/2)*(H+gap))});
+ save(t+' Endorsements - '+safe(S.cls)+' ('+rs.length+' students).pdf',doc)};
 function pdfcLabel(){$('pdfc').textContent='Save the whole class ('+$('frm').value+' only) (PDF)'}
 $('frm').addEventListener('change',pdfcLabel);pdfcLabel();
 // ---------- init ----------
