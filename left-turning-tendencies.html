@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Left-Turning Tendencies</title>
+<meta name="claude:search" content="An interactive flight-training animation that explains the four left-turning tendencies of a single-engine propeller airplane: torque, gyroscopic precession, spiraling slipstream and P-factor. Pick a tab to watch each effect animate, then change power, airspeed, angle of attack and rudder with sliders. Clean aviation-instructor style with diagrams on a sky-blue canvas. Also called left-turning tendencies explainer or prop effects visualizer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fa;--panel:#ffffff;--fg:#14202e;--muted:#566476;--line:#d3dae3;--accent:#1f6fd1;--warm:#d4501c;--good:#1f8450;--plane:#e9eef5;--planeLine:#52657c;--sky:#e8f1fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e141c;--panel:#162030;--fg:#e6ecf3;--muted:#9aa8b8;--line:#2a384b;--accent:#5ba3ff;--warm:#ff8c5e;--good:#5fd093;--plane:#2b3a4f;--planeLine:#8ea4be;--sky:#111b29;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e141c;--panel:#162030;--fg:#e6ecf3;--muted:#9aa8b8;--line:#2a384b;--accent:#5ba3ff;--warm:#ff8c5e;--good:#5fd093;--plane:#2b3a4f;--planeLine:#8ea4be;--sky:#111b29;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1000px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(24px,4vw,34px)/1.15 "Space Grotesk",Inter,sans-serif;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 18px;max-width:62ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{font:500 14px Inter,system-ui,sans-serif;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.tabs button:hover{border-color:var(--accent)}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs button:focus-visible,.chip:focus-visible,.play:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--sky);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#cv{display:block;width:100%;height:auto;aspect-ratio:600/420}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.card h2{font:700 20px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 2px}
+.card .tag{color:var(--muted);margin:0 0 12px;font-size:14px}
+.card ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.card li b{color:var(--accent);font-weight:600}
+.row{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.row strong{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.ctrls{margin-top:16px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.presets span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.chip,.play{font:500 13px Inter,system-ui,sans-serif;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+.chip:hover,.play:hover{border-color:var(--accent)}
+.play{margin-left:auto}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 22px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;transition:opacity .2s}
+.ctl.dim{opacity:.42}
+.ctl label{font-weight:500;font-size:14px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:2px 0}
+.opt{display:flex;align-items:center;gap:6px;font-size:14px;margin-top:10px;color:var(--muted)}
+#meters{margin-top:14px;display:grid;gap:7px}
+.m{display:grid;grid-template-columns:minmax(120px,190px) 1fr 44px;gap:10px;align-items:center;font-size:14px}
+.bar{height:10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--warm)}
+.bar i.g{background:var(--good)}
+.m output{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+#status{margin-top:10px;font-weight:600}
+.note{color:var(--muted);font-size:13px;margin-top:18px;max-width:80ch}
+</style>
+
+<div class="wrap">
+  <h1>Left-Turning Tendencies</h1>
+  <p class="sub">Four effects pull a single-engine propeller airplane to the left. Pick one, then change power, airspeed and nose attitude to see when it gets strong.</p>
+
+  <div class="tabs" role="group" aria-label="Choose an effect">
+    <button type="button" data-scene="torque" aria-pressed="true">1 · Torque</button>
+    <button type="button" data-scene="gyro" aria-pressed="false">2 · Gyroscopic precession</button>
+    <button type="button" data-scene="slip" aria-pressed="false">3 · Spiraling slipstream</button>
+    <button type="button" data-scene="pf" aria-pressed="false">4 · P-factor</button>
+    <button type="button" data-scene="all" aria-pressed="false">All together</button>
+  </div>
+
+  <div class="grid">
+    <div class="stage"><canvas id="cv" role="img" aria-label=""></canvas></div>
+    <div class="card" id="info" aria-live="polite"></div>
+  </div>
+
+  <div class="card ctrls">
+    <div class="presets">
+      <span>Flight phase</span>
+      <button type="button" class="chip" data-p="100,45,4,40">Takeoff roll</button>
+      <button type="button" class="chip" data-p="90,75,12,0">Climb</button>
+      <button type="button" class="chip" data-p="70,55,14,0">Slow flight</button>
+      <button type="button" class="chip" data-p="60,120,2,0">Cruise</button>
+      <button type="button" class="play" id="play" aria-pressed="false">Pause</button>
+    </div>
+    <div class="sliders">
+      <div class="ctl" data-k="power"><label for="power">Power</label><output id="power_o"></output><input type="range" id="power" min="0" max="100" value="70"></div>
+      <div class="ctl" data-k="speed"><label for="speed">Airspeed</label><output id="speed_o"></output><input type="range" id="speed" min="40" max="140" value="65"></div>
+      <div class="ctl" data-k="aoa"><label for="aoa">Nose attitude (angle of attack)</label><output id="aoa_o"></output><input type="range" id="aoa" min="0" max="15" value="8"></div>
+      <div class="ctl" data-k="pitchRate"><label for="pitchRate">Tail rising / nose lowering</label><output id="pitchRate_o"></output><input type="range" id="pitchRate" min="0" max="100" value="40"></div>
+      <div class="ctl" data-k="rudder" id="rudderCtl" hidden><label for="rudder">Right rudder</label><output id="rudder_o"></output><input type="range" id="rudder" min="0" max="100" value="0"></div>
+    </div>
+    <label class="opt"><input type="checkbox" id="slow"> Slow motion</label>
+    <div id="meters" hidden>
+      <div class="m"><span>Torque (rolls left)</span><div class="bar"><i id="m_torque"></i></div><output id="v_torque"></output></div>
+      <div class="m"><span>Spiraling slipstream</span><div class="bar"><i id="m_slip"></i></div><output id="v_slip"></output></div>
+      <div class="m"><span>P-factor</span><div class="bar"><i id="m_pf"></i></div><output id="v_pf"></output></div>
+      <div class="m"><span>Gyroscopic precession</span><div class="bar"><i id="m_gyro"></i></div><output id="v_gyro"></output></div>
+      <div class="m"><span><b>Total yaw to the left</b></span><div class="bar"><i id="m_tend"></i></div><output id="v_tend"></output></div>
+      <div class="m"><span>Right rudder applied</span><div class="bar"><i class="g" id="m_rud"></i></div><output id="v_rud"></output></div>
+      <div id="status" role="status"></div>
+    </div>
+  </div>
+
+  <p class="note">Simplified teaching model with exaggerated motion. It assumes a US-style single-engine airplane whose propeller turns clockwise as the pilot sees it; the effects reverse for engines that turn the other way. Sizes are relative, not measured.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('cv'),g=cv.getContext('2d');
+var W=600,H=420,C={};
+var S={scene:'torque',power:70,speed:65,aoa:8,pitchRate:40,rudder:0,playing:true,slow:false,t:0,spin:0,roll:0,yaw:0,dtE:0};
+
+var SC={
+ torque:{t:'Torque',tag:'Newton’s third law: action and reaction',
+  pts:[['Action','The engine turns the propeller clockwise, as seen from the cockpit.'],['Reaction','The airframe is pushed the opposite way: it tries to roll left, left wing down.'],['On the ground','More weight settles on the left main wheel. The extra friction pulls the nose left.']],
+  when:'High power at low airspeed: takeoff roll and go-around.',fix:'Aileron against the roll in flight; rudder to hold the centerline on the ground.',use:['power','speed'],
+  alt:'Pilot’s-view diagram of an airplane rolling left while its propeller turns clockwise'},
+ gyro:{t:'Gyroscopic precession',tag:'A spinning prop behaves like a gyroscope',
+  pts:[['Rule','A force applied to the rim of a spinning disc takes effect 90° later, in the direction of rotation.'],['Cause','Pushing the top of the disc forward (tail rising on a tailwheel takeoff, or lowering the nose) …'],['Result','… shows up on the right side of the disc, pulling the nose left. Pitching up does the opposite.']],
+  when:'A fast pitch change at high RPM, most noticeable when the tail comes up on a tailwheel airplane.',fix:'Right rudder as the pitch changes; make the change smoothly.',use:['power','pitchRate'],
+  alt:'Spinning propeller disc with a forward force at the top that takes effect at the right side, and a top view of the airplane yawing left'},
+ slip:{t:'Spiraling slipstream',tag:'Prop wash corkscrews back along the fuselage',
+  pts:[['Spiral','The propeller throws air backward in a spiral that turns clockwise as seen from behind.'],['Contact','The spiral wraps around the fuselage and strikes the left side of the vertical stabilizer.'],['Result','The tail is pushed right, so the nose yaws left.']],
+  when:'High power and low airspeed. The spiral is tight and strong; in cruise it stretches out and weakens.',fix:'Right rudder, in proportion to power and how slow you are.',use:['power','speed'],
+  alt:'Top view of an airplane with a clockwise spiral of air hitting the left side of the tail fin'},
+ pf:{t:'P-factor',tag:'Asymmetric thrust at a high angle of attack',
+  pts:[['Setup','With the nose high, the propeller disc meets the air at an angle.'],['Imbalance','The descending blade (right side) takes a bigger bite than the ascending blade, so it makes more thrust.'],['Result','The center of thrust shifts right of the hub and yaws the nose left.']],
+  when:'High power at a high angle of attack: climbs, slow flight, go-arounds.',fix:'Right rudder; lowering the nose reduces the effect.',use:['power','aoa'],
+  alt:'Propeller disc with more thrust on the descending right side, shifting the center of thrust right, and the airplane yawing left'},
+ all:{t:'All four together',tag:'They add up, and each fades as speed rises',
+  pts:[['Torque','Rolls the airplane left.'],['Slipstream, P-factor, gyroscopic','Each yaws the nose left.'],['Your job','Add right rudder until the total yaw is balanced.']],
+  when:'Slow, high power, nose high: that combination needs the most right rudder.',fix:'Try Takeoff roll, then Climb, then Cruise, and match the rudder slider each time.',use:['power','speed','aoa','pitchRate','rudder'],
+  alt:'Top view of an airplane yawing left, with meters for each tendency and a right rudder control'}
+};
+
+/* ---------- helpers ---------- */
+function readC(){var s=getComputedStyle(document.documentElement);['fg','muted','line','accent','warm','good','plane','planeLine','sky'].forEach(function(k){C[k]=s.getPropertyValue('--'+k).trim();});}
+function size(){var r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2.5);cv.width=Math.round(r.width*d);cv.height=Math.round(r.width*H/W*d);}
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function txt(s,x,y,col,size,align,wt){g.font=(wt||500)+' '+(size||15)+'px Inter,system-ui,sans-serif';g.fillStyle=col;g.textAlign=align||'center';g.textBaseline='middle';g.fillText(s,x,y);}
+function head(x,y,a,s){g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,0);g.lineTo(-s,-s*0.55);g.lineTo(-s,s*0.55);g.closePath();g.fill();g.restore();}
+function arrow(x0,y0,x1,y1,col,w,k){k=k||1;var L=Math.hypot(x1-x0,y1-y0);if(L*k<4)return;var a=Math.atan2(y1-y0,x1-x0),hs=Math.min(12,L*k*0.55)/k;g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=(w||3)/k;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1-Math.cos(a)*hs*0.6,y1-Math.sin(a)*hs*0.6);g.stroke();head(x1,y1,a,hs);g.restore();}
+function arcArrow(cx,cy,r,a0,a1,col,w){g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.arc(cx,cy,r,a0,a1,a1<a0);g.stroke();var dir=a1>a0?1:-1;head(cx+r*Math.cos(a1),cy+r*Math.sin(a1),a1+dir*Math.PI/2,11);g.restore();}
+function cross(x,y,r,col,al){g.save();g.globalAlpha=al;g.fillStyle=C.sky;g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();var d=r*0.6;g.beginPath();g.moveTo(x-d,y-d);g.lineTo(x+d,y+d);g.moveTo(x+d,y-d);g.lineTo(x-d,y+d);g.stroke();g.restore();}
+function ease(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function dashed(x0,y0,x1,y1){g.save();g.setLineDash([6,6]);g.strokeStyle=C.muted;g.globalAlpha=.7;g.lineWidth=1.5;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.restore();}
+
+function planeTop(cx,cy,s,ang,after){
+ g.save();g.translate(cx,cy);g.rotate(ang);g.scale(s,s);
+ g.fillStyle=C.plane;g.strokeStyle=C.planeLine;g.lineWidth=1.6;g.lineJoin='round';
+ rr(-62,-14,124,20,6);g.fill();g.stroke();
+ rr(-7,-56,14,112,7);g.fill();g.stroke();
+ rr(-24,40,48,9,3);g.fill();g.stroke();
+ g.fillStyle=C.warm;g.fillRect(-1.6,38,3.2,22);
+ g.strokeStyle=C.accent;g.lineWidth=2.6;g.lineCap='round';g.beginPath();g.moveTo(-22,-60);g.lineTo(22,-60);g.stroke();
+ if(after)after(s);
+ g.restore();
+}
+
+/* ---------- physics-ish model (relative 0..1) ---------- */
+function calc(){
+ var p=S.power/100,sN=(S.speed-40)/100,low=1-sN,a=S.aoa/15,gy=S.pitchRate/100;
+ var o={p:p,sN:sN,low:low,a:a,g:gy};
+ o.torque=p*(0.5+0.5*low);
+ o.slip=p*low;
+ o.pf=p*a;
+ o.gyro=gy*(0.3+0.7*p);
+ o.tend=clamp((o.slip+o.pf+o.gyro)/2.2,0,1.2);
+ return o;
+}
+
+/* ---------- scenes ---------- */
+function sceneTorque(dt,q){
+ var cx=300,cy=215,target=-q.torque*0.21;
+ S.roll+=(target-S.roll)*(1-Math.exp(-5*dt));
+ dashed(cx-250,cy+15,cx+250,cy+15);
+ txt('level',cx+232,cy+4,C.muted,12,'center',500);
+ g.save();g.translate(cx,cy);g.rotate(S.roll);
+ g.fillStyle=C.plane;g.strokeStyle=C.planeLine;g.lineWidth=2.5;g.lineJoin='round';
+ rr(-175,8,350,14,7);g.fill();g.stroke();
+ g.beginPath();g.moveTo(-6,-26);g.lineTo(-3,-95);g.lineTo(5,-95);g.lineTo(8,-26);g.closePath();g.fill();g.stroke();
+ rr(-60,-46,120,9,4);g.fill();g.stroke();
+ g.beginPath();g.ellipse(0,0,30,36,0,0,7);g.fill();g.stroke();
+ g.globalAlpha=0.1;g.fillStyle=C.accent;g.beginPath();g.arc(0,0,112,0,7);g.fill();g.globalAlpha=1;
+ g.setLineDash([4,5]);g.strokeStyle=C.accent;g.lineWidth=1.5;g.beginPath();g.arc(0,0,112,0,7);g.stroke();g.setLineDash([]);
+ for(var k=0;k<2;k++){var a=S.spin+k*Math.PI;g.strokeStyle=C.accent;g.lineWidth=9;g.lineCap='round';g.globalAlpha=0.9;g.beginPath();g.moveTo(0,0);g.lineTo(106*Math.cos(a),106*Math.sin(a));g.stroke();}
+ g.globalAlpha=1;g.restore();
+ arcArrow(cx,cy,130,-2.5,-0.9,C.accent,4);
+ txt('Propeller turns clockwise',cx,cy-150,C.accent,15,'center',600);
+ var L=16+58*q.torque;
+ arrow(cx-208,cy-6,cx-208,cy-6+L,C.warm,4);
+ arrow(cx+208,cy+34,cx+208,cy+34-L,C.warm,4);
+ txt('Reaction: airplane rolls left',cx,396,C.warm,16,'center',600);
+ txt('Pilot’s view, from behind',12,20,C.muted,13,'left',500);
+}
+
+function sceneGyro(dt,q){
+ var cx=160,cy=215,R=100,cyc=(S.t%7)/7,g0=Math.max(0.15,q.g);
+ g.save();g.strokeStyle=C.line;g.lineWidth=1.5;g.beginPath();g.moveTo(300,10);g.lineTo(300,410);g.stroke();g.restore();
+ g.globalAlpha=.1;g.fillStyle=C.accent;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();g.globalAlpha=1;
+ g.strokeStyle=C.accent;g.lineWidth=3;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+ for(var k=0;k<4;k++){var a=S.spin+k*Math.PI/2;g.globalAlpha=.5;g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R*0.98*Math.cos(a),cy+R*0.98*Math.sin(a));g.stroke();}
+ g.globalAlpha=1;
+ arcArrow(cx,cy,R+16,-2.75,-1.8,C.accent,3.5);
+ var ang=-Math.PI/2+(cyc>0.25?Math.PI/2*ease(0.25,0.6,cyc):0);
+ if(ang>-Math.PI/2+0.03){g.save();g.strokeStyle=C.warm;g.setLineDash([5,5]);g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,R,-Math.PI/2,ang);g.stroke();g.restore();}
+ var pulse=cyc>0.6?1+0.12*Math.sin(S.t*8):1;
+ cross(cx+R*Math.cos(ang),cy+R*Math.sin(ang),13*pulse,C.warm,g0);
+ var cap=cyc<0.25?'1  Force pushes forward on the top':cyc<0.6?'2  The effect arrives 90° later':'3  Net push: forward, on the right';
+ txt(cap,cx,372,C.warm,15,'center',600);
+ txt('⊗ = pushing forward, into the page',cx,396,C.muted,12,'center',500);
+ txt('Pilot’s view, from behind',12,20,C.muted,13,'left',500);
+ var ramp=ease(0.5,0.75,cyc)*(1-ease(0.92,1,cyc));
+ var target=-q.gyro*0.34*ramp;S.yaw+=(target-S.yaw)*(1-Math.exp(-8*dt));
+ dashed(450,70,450,400);
+ var f=ease(0.55,0.7,cyc)*(1-ease(0.92,1,cyc));
+ planeTop(450,235,1.55,S.yaw,function(k){arrow(22,-60,22,-60-(8+30*q.gyro)*f,C.warm,3.5,k);});
+ txt('Top view',318,20,C.muted,13,'left',500);
+ txt('Nose yaws left',450,52,C.warm,15,'center',600);
+}
+
+function sceneSlip(dt,q){
+ var cx=300,cy=238,s=2.0,target=-q.slip*0.28;
+ S.yaw+=(target-S.yaw)*(1-Math.exp(-6*dt));
+ dashed(cx,60,cx,410);
+ planeTop(cx,cy,s,S.yaw,function(k){
+  if(q.p>=0.03){
+   var strands=5,pts=14,turns=0.8+1.8*q.low;
+   for(var st=0;st<strands;st++)for(var j=0;j<pts;j++){
+    var u=((j/pts)+S.t*0.22)%1,th=st*2*Math.PI/strands+u*turns*2*Math.PI,A=(7+u*20)*(0.3+0.7*q.p);
+    var x=A*Math.sin(th),z=A*Math.cos(th),y=-58+u*118;
+    g.globalAlpha=z>0?0.95:0.22;g.fillStyle=z>0?C.accent:C.muted;g.beginPath();g.arc(x,y,z>0?1.9:1.3,0,7);g.fill();
+   }
+   g.globalAlpha=1;
+  }
+  var L=6+22*q.slip;arrow(-6-L,52,-6,52,C.warm,4,k);
+ });
+ txt('Top view  ·  solid dots = upper half of the spiral',12,20,C.muted,13,'left',500);
+ txt('Prop wash spirals clockwise (seen from behind)',cx,46,C.accent,15,'center',600);
+ txt('Hits the left side of the fin: tail pushed right, nose yaws left',cx,396,C.warm,15,'center',600);
+}
+
+function scenePF(dt,q){
+ var cx=160,cy=215,R=100,e=Math.min(1,q.pf*2.2);
+ g.save();g.strokeStyle=C.line;g.lineWidth=1.5;g.beginPath();g.moveTo(300,10);g.lineTo(300,410);g.stroke();g.restore();
+ g.globalAlpha=0.08+0.32*e;g.fillStyle=C.warm;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,-Math.PI/2,Math.PI/2);g.closePath();g.fill();
+ g.globalAlpha=0.1;g.fillStyle=C.accent;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,Math.PI/2,Math.PI*1.5);g.closePath();g.fill();g.globalAlpha=1;
+ g.strokeStyle=C.accent;g.lineWidth=3;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+ for(var k=0;k<2;k++){var a=S.spin+k*Math.PI,c=Math.cos(a),tf=1+e*0.8*c;g.strokeStyle=c>0?C.warm:C.accent;g.lineWidth=Math.max(3,5*tf+1);g.lineCap='round';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R*0.96*Math.cos(a),cy+R*0.96*Math.sin(a));g.stroke();}
+ g.fillStyle=C.fg;g.beginPath();g.arc(cx,cy,5,0,7);g.fill();
+ var rR=9+13*e,lR=9-3*e,right=Math.round(50+22*e);
+ cross(cx+58,cy+30,rR,C.warm,0.95);
+ cross(cx-58,cy+30,lR,C.accent,0.95);
+ txt(right+'%',cx+58,cy+62,C.warm,14,'center',700);
+ txt((100-right)+'%',cx-58,cy+62,C.accent,14,'center',700);
+ txt('share of thrust',cx,cy+80,C.muted,12,'center',500);
+ var mx=cx+e*58;g.fillStyle=C.warm;g.beginPath();g.moveTo(mx,cy-R-6);g.lineTo(mx-8,cy-R-20);g.lineTo(mx+8,cy-R-20);g.closePath();g.fill();
+ txt('Center of thrust',cx,cy-R-34,C.warm,13,'center',600);
+ arcArrow(cx,cy,R+16,-2.75,-1.8,C.accent,3.5);
+ txt('Ascending',cx-52,cy+R+22,C.accent,14,'center',600);txt('blade',cx-52,cy+R+38,C.accent,13,'center',500);
+ txt('Descending',cx+52,cy+R+22,C.warm,14,'center',600);txt('blade: more thrust',cx+52,cy+R+38,C.warm,13,'center',500);
+ if(q.pf<0.15)txt('Low angle of attack: almost no imbalance',cx,392,C.muted,13,'center',600);
+ else txt('Bigger angle of attack, bigger imbalance',cx,392,C.muted,13,'center',500);
+ txt('Pilot’s view, from behind',12,20,C.muted,13,'left',500);
+ var target=-e*0.34;S.yaw+=(target-S.yaw)*(1-Math.exp(-6*dt));
+ dashed(450,60,450,330);
+ planeTop(450,215,1.4,S.yaw,function(k){
+  arrow(22,-60,22,-60-(10+26*e),C.warm,3.5,k);
+  arrow(-22,-60,-22,-60-(14-6*e),C.accent,3.5,k);
+ });
+ txt('Top view',318,20,C.muted,13,'left',500);
+ g.save();g.translate(450,372);
+ g.setLineDash([4,4]);g.strokeStyle=C.muted;g.lineWidth=1.5;g.beginPath();g.moveTo(-80,0);g.lineTo(80,0);g.stroke();g.setLineDash([]);
+ g.rotate(-S.aoa*Math.PI/180);g.fillStyle=C.plane;g.strokeStyle=C.planeLine;g.lineWidth=2;
+ rr(-45,-6,90,12,6);g.fill();g.stroke();
+ g.strokeStyle=C.accent;g.lineWidth=3;g.beginPath();g.moveTo(49,-14);g.lineTo(49,14);g.stroke();
+ g.strokeStyle=C.warm;g.lineWidth=3;g.beginPath();g.moveTo(-44,-6);g.lineTo(-52,-20);g.stroke();
+ g.restore();
+ txt('Side view: relative wind meets a nose-high prop',450,408,C.muted,12,'center',500);
+}
+
+function sceneAll(dt,q){
+ var cx=300,cy=232,s=2.0;
+ var net=clamp(q.tend-S.rudder/100,-1.2,1.2);S.net=net;
+ var target=-net*0.36;S.yaw+=(target-S.yaw)*(1-Math.exp(-6*dt));
+ dashed(cx,50,cx,410);
+ planeTop(cx,cy,s,S.yaw,function(k){
+  var d=S.rudder/100*0.6;
+  g.strokeStyle=C.good;g.lineWidth=4/k;g.lineCap='round';g.beginPath();g.moveTo(0,54);g.lineTo(10*Math.sin(d),54+10*Math.cos(d));g.stroke();
+  var L=6+22*Math.min(q.tend,1);arrow(-6-L,46,-6,46,C.warm,4,k);
+  if(S.rudder>1){var L2=6+22*S.rudder/100;arrow(6+L2,60,6,60,C.good,4,k);}
+  arrow(0,-62,-(8+28*Math.min(q.tend,1)),-62,C.warm,3.5,k);
+ });
+ txt('Top view',12,20,C.muted,13,'left',500);
+ txt('Orange: left-turning forces',12,40,C.warm,13,'left',600);
+ txt('Green: your right rudder',12,58,C.good,13,'left',600);
+}
+
+/* ---------- loop ---------- */
+var scenes={torque:sceneTorque,gyro:sceneGyro,slip:sceneSlip,pf:scenePF,all:sceneAll};
+function pct(v){return Math.round(clamp(v,0,1)*100)+'%';}
+function setBar(id,v,out){document.getElementById('m_'+id).style.width=pct(v);document.getElementById('v_'+id).textContent=pct(v);}
+function meters(q){
+ setBar('torque',q.torque);setBar('slip',q.slip);setBar('pf',q.pf);setBar('gyro',q.gyro);setBar('tend',q.tend);setBar('rud',S.rudder/100);
+ var n=S.net||0,el=document.getElementById('status'),m=n>0.06?'Nose yawing left: add right rudder.':n<-0.06?'Too much right rudder: nose yawing right.':'Balanced: the airplane tracks straight.';
+ if(el.textContent!==m)el.textContent=m;
+}
+var last=performance.now();
+function frame(now){
+ var dt=Math.min(0.05,(now-last)/1000);last=now;
+ S.dtE=S.playing?dt*(S.slow?0.35:1):0;S.t+=S.dtE;
+ readC();var k=cv.width/W;g.setTransform(k,0,0,k,0,0);
+ g.fillStyle=C.sky;g.fillRect(0,0,W,H);
+ var q=calc();S.spin+=S.dtE*(3+9*q.p);
+ scenes[S.scene](dt,q);
+ if(S.scene==='all')meters(q);
+ requestAnimationFrame(frame);
+}
+
+/* ---------- UI ---------- */
+var info=document.getElementById('info');
+function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+function showScene(id){
+ S.scene=id;S.yaw=0;S.roll=0;S.t=0;S.net=0;
+ var d=SC[id];
+ info.innerHTML='<h2>'+esc(d.t)+'</h2><p class="tag">'+esc(d.tag)+'</p><ol>'+d.pts.map(function(p){return '<li><b>'+esc(p[0])+'.</b> '+esc(p[1])+'</li>';}).join('')+'</ol><div class="row"><strong>Strongest when</strong>'+esc(d.when)+'</div><div class="row"><strong>Correction</strong>'+esc(d.fix)+'</div>';
+ cv.setAttribute('aria-label',d.alt);
+ document.querySelectorAll('.tabs button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.scene===id?'true':'false');});
+ document.querySelectorAll('.ctl').forEach(function(c){c.classList.toggle('dim',d.use.indexOf(c.dataset.k)<0);});
+ document.getElementById('rudderCtl').hidden=id!=='all';
+ document.getElementById('meters').hidden=id!=='all';
+}
+function sync(){
+ document.getElementById('power_o').textContent=S.power+'%';
+ document.getElementById('speed_o').textContent=S.speed+' kt';
+ document.getElementById('aoa_o').textContent=S.aoa+'°';
+ document.getElementById('pitchRate_o').textContent=S.pitchRate+'%';
+ document.getElementById('rudder_o').textContent=S.rudder+'%';
+}
+['power','speed','aoa','pitchRate','rudder'].forEach(function(k){
+ var el=document.getElementById(k);
+ el.addEventListener('input',function(){S[k]=+el.value;sync();});
+});
+document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){showScene(b.dataset.scene);});});
+document.querySelectorAll('.chip').forEach(function(b){b.addEventListener('click',function(){
+ var v=b.dataset.p.split(',').map(Number);
+ ['power','speed','aoa','pitchRate'].forEach(function(k,i){S[k]=v[i];document.getElementById(k).value=v[i];});
+ sync();
+});});
+var playBtn=document.getElementById('play');
+function setPlay(on){S.playing=on;playBtn.textContent=on?'Pause':'Play';playBtn.setAttribute('aria-pressed',on?'false':'true');}
+playBtn.addEventListener('click',function(){setPlay(!S.playing);});
+document.getElementById('slow').addEventListener('change',function(e){S.slow=e.target.checked;});
+window.addEventListener('resize',size);
+if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)setPlay(false);
+size();sync();showScene('torque');requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
