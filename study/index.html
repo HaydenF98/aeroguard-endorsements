@@ -72,6 +72,7 @@ a{color:var(--or2)}
 <main id="app" aria-live="polite"></main>
 <p class="note">Original practice questions written as a study aid, organized by the 14 CFR 61.105 (Private) and 61.65 (Instrument) knowledge areas. They are not actual FAA test questions, and regulations and procedures change, so always verify against current FAA publications and your instructor. Your progress is saved only on this device.</p>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
 <script src="questions.js"></script>
 <script>
 (function(){
@@ -96,6 +97,35 @@ function pick(pool,count){
   w.sort(function(a,b){return b.s-a.s});
   return shuffle(w.slice(0,Math.min(count,w.length)).map(function(x){return x.q}));
 }
+
+var MS={cid:'172b7e73-62e2-42e1-bdb7-8fd2c7494556',tid:'08e61745-5193-422e-b98f-80de1f581f6c',flow:'https://default08e617455193422eb98f80de1f581f.6c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/15/workflows/5785d4d02bdc46358d9acf884c577ea4/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=-edIpVi5RE0lykMTYq1nSn8pxyquUY7O3wDBluzYKWw',scopes:['User.Read']};
+var msal=null,who=null,sendNote='';
+var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function msalApp(){if(msal)return msal;if(!window.msal)return null;msal=new window.msal.PublicClientApplication({auth:{clientId:MS.cid,authority:'https://login.microsoftonline.com/'+MS.tid,redirectUri:location.origin+location.pathname},cache:{cacheLocation:'localStorage'}});return msal}
+async function initAuth(){var a=msalApp();if(!a)return;try{if(a.initialize)await a.initialize();var r=await a.handleRedirectPromise().catch(function(){return null});var ac=(r&&r.account)||a.getAllAccounts()[0];if(ac){who={name:ac.name||ac.username,email:(ac.username||'').toLowerCase()}}}catch(e){}if(!run)renderHome()}
+async function tok(interactive){var a=msalApp();if(!a)throw new Error('Microsoft sign-in did not load.');if(a.initialize)await a.initialize();var ac=a.getAllAccounts()[0];
+ if(ac){try{return (await a.acquireTokenSilent({scopes:MS.scopes,account:ac})).accessToken}catch(e){}}
+ if(!interactive)return null;
+ if(isIOS){await a.acquireTokenRedirect({scopes:MS.scopes,account:ac});return null}
+ try{var r=await a.acquireTokenPopup({scopes:MS.scopes,account:ac});return r.accessToken}catch(e){if(e&&/popup|blocked|window/i.test(e.errorCode+e.message)){await a.acquireTokenRedirect({scopes:MS.scopes});return null}throw e}}
+async function signIn(){try{var t=await tok(true);var a=msalApp();var ac=a&&a.getAllAccounts()[0];if(ac)who={name:ac.name||ac.username,email:(ac.username||'').toLowerCase()};render()}catch(e){sendNote='Sign-in failed: '+(e.message||e)+'. Tell your instructor.';render()}}
+function signOut(){var a=msalApp();var ac=a&&a.getAllAccounts()[0];who=null;if(a&&ac){try{a.logoutRedirect({account:ac,postLogoutRedirectUri:location.origin+location.pathname})}catch(e){}}render()}
+// report a finished practice test; a Power Automate flow verifies the student's Microsoft token and writes the row
+async function report(r){
+ if(!who){return 'Not signed in, so this score was NOT sent to your instructors.'}
+ var rows=r.list,tot=rows.length,right=rows.filter(function(x){return x.ans===0}).length;
+ var by={};rows.forEach(function(it){var n=T[it.q.c][it.q.t];by[n]=by[n]||[0,0];by[n][1]++;if(it.ans===0)by[n][0]++});
+ var br=Object.keys(by).map(function(k){return k+' '+by[k][0]+'/'+by[k][1]}).join('; ').slice(0,1500);
+ var cert=CERTS[rows[0].q.c],mode=r.mode==='exam'?'Practice test':'Topic practice';
+ var body=JSON.stringify({cert:cert,mode:mode,questions:tot,correct:right,minutes:Math.max(1,Math.round((Date.now()-r.t0)/60000)),breakdown:br});
+ try{var t=await tok(false);if(!t)return 'Your sign-in expired, so this score was NOT sent. Sign in again and retake the test.';
+  var p=JSON.parse(body);p.token=t;var payload=JSON.stringify(p);
+  for(var i=0;i<3;i++){var res=await fetch(MS.flow,{method:'POST',headers:{'Content-Type':'text/plain'},body:payload});
+   if(res.ok)return 'Score sent to your instructors.';
+   if(res.status<500&&res.status!==429)return 'NOT SENT (error '+res.status+'). Tell your instructor.';
+   await new Promise(function(z){setTimeout(z,1500*(i+1))})}
+  return 'NOT SENT: the score service was busy. Tell your instructor.'}
+ catch(e){return 'NOT SENT ('+(e.message||e)+'). Tell your instructor.'}}
 var run=null; // current session
 function go(view){S.view=view;render()}
 function render(){
@@ -105,7 +135,8 @@ function render(){
 }
 function renderHome(){
   var cert=S.cert,all=qs(cert),st=stat(all),mm=missed(cert);
-  var h='<div class="seg" role="group" aria-label="Certificate">';
+  var h='<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between">'+(who?'<div><b>'+esc(who.name)+'</b><div class="mut" style="font-size:14px">Signed in. Your practice test scores go to your instructors.</div></div><button class="btn sec" id="so" type="button">Sign out</button>':'<div><b>Sign in so your scores count</b><div class="mut" style="font-size:14px">Use your AeroGuard Microsoft account. Practice test scores are sent to your instructors.</div></div><button class="btn" id="si" type="button">Sign in with Microsoft</button>')+'</div>'+(sendNote?'<div class="mut" style="margin-top:8px">'+esc(sendNote)+'</div>':'')+'</div>';
+  h+='<div class="seg" role="group" aria-label="Certificate">';
   Object.keys(CERTS).forEach(function(k){h+='<button type="button" data-cert="'+k+'" aria-pressed="'+(k===cert)+'">'+CERTS[k]+'</button>'});
   h+='</div>';
   h+='<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><b>'+all.length+' questions</b><div class="mut" style="font-size:14px">'+st.seen+' seen'+(st.pct!==null?' · '+st.pct+'% correct overall':'')+'</div></div></div><div class="bar'+(st.pct>=70?' g':'')+'"><i style="width:'+(st.total?Math.round(100*st.seen/st.total):0)+'%"></i></div></div>';
@@ -121,6 +152,7 @@ function renderHome(){
   app.innerHTML=h;
   app.querySelectorAll('[data-cert]').forEach(function(b){b.onclick=function(){S.cert=b.getAttribute('data-cert');persist();renderHome()}});
   app.querySelectorAll('[data-topic]').forEach(function(b){b.onclick=function(){startPractice(b.getAttribute('data-topic'))}});
+  var si=$('#si');if(si)si.onclick=signIn;var so=$('#so');if(so)so.onclick=signOut;
   var mk=$('#mock');if(mk)mk.onclick=function(){S.mockn=+$('#mockn').value;persist();start('exam',pick(all,S.mockn),'Practice test')};
   var rv=$('#rev');if(rv)rv.onclick=function(){start('practice',shuffle(mm),'Missed questions')};
   $('#reset').onclick=function(){$('#confirm').innerHTML='<div class="fb bad" style="margin-top:12px"><b>Erase all saved progress on this device?</b><div class="row" style="margin-top:10px"><button class="btn" id="yes" type="button">Yes, erase</button><button class="btn sec" id="no" type="button">Cancel</button></div></div>';$('#yes').onclick=function(){S.h={};persist();renderHome()};$('#no').onclick=function(){$('#confirm').innerHTML=''}};
@@ -163,12 +195,14 @@ function next(){
 }
 function finish(){
   if(run.mode==='exam'){run.list.forEach(function(it){if(it.ans!==null)record(it.q,it.ans===0)})}
-  run.screen='res';render();window.scrollTo(0,0);
+  run.screen='res';run.sent=(run.mode==='exam')?'Sending your score to your instructors...':'';render();window.scrollTo(0,0);
+  if(run.mode==='exam'){var r=run;report(r).then(function(m){r.sent=m;if(run===r&&r.screen==='res')render()})}
 }
 function renderRes(){
   var tot=run.list.length,ans=run.list.filter(function(x){return x.ans!==null}),right=ans.filter(function(x){return x.ans===0}).length;
   var pct=Math.round(100*right/tot),pass=pct>=70,exam=run.mode==='exam';
   var h='<div class="card"><div class="mut">'+esc(run.title)+' · '+Math.max(1,Math.round((Date.now()-run.t0)/60000))+' min</div><div class="score '+(exam?(pass?'pass':'fail'):'')+'">'+pct+'%</div><div style="margin-top:4px"><b>'+right+' of '+tot+' correct</b>'+(exam?' · '+(pass?'<span class="pass">Passing score (70% or higher)</span>':'<span class="fail">Below the 70% passing score</span>'):'')+'</div>';
+  if(run.sent)h+='<div class="fb '+(/^Score sent/.test(run.sent)?'ok':(/^Sending/.test(run.sent)?'':'bad'))+'" style="margin-top:12px"><b>'+esc(run.sent)+'</b>'+(!who?'<div class="row" style="margin-top:8px"><button class="btn" id="si2" type="button">Sign in</button></div>':'')+'</div>';
   if(ans.length<tot)h+='<div class="mut">'+(tot-ans.length)+' unanswered counted as incorrect.</div>';
   var by={};run.list.forEach(function(it){var t=it.q.t;by[t]=by[t]||{n:0,c:0};by[t].n++;if(it.ans===0)by[t].c++});
   h+='<table style="margin-top:14px"><tr><th>Topic</th><th>Score</th></tr>';
@@ -180,6 +214,7 @@ function renderRes(){
   h+='<div class="row" style="margin-top:16px"><button class="btn" id="home" type="button">Back to start</button>'+(wrong.length?'<button class="btn sec" id="again" type="button">Practice the ones I missed</button>':'')+'</div>';
   app.innerHTML=h;
   $('#home').onclick=function(){run=null;renderHome();window.scrollTo(0,0)};
+  var s2=$('#si2');if(s2)s2.onclick=signIn;
   var ag=$('#again');if(ag)ag.onclick=function(){start('practice',shuffle(wrong.map(function(x){return x.q})),'Missed questions')};
 }
 document.addEventListener('keydown',function(e){
@@ -188,7 +223,7 @@ document.addEventListener('keydown',function(e){
   if(k==='1'||k==='2'||k==='3'||/^[abc]$/i.test(k)){var pos='123'.indexOf(k);if(pos<0)pos='abc'.indexOf(k.toLowerCase());if(pos>=0&&(run.mode==='exam'||it.ans===null)){choose(it.order[pos]);e.preventDefault()}}
   else if((k==='Enter'||k==='n'||k==='N'||k==='ArrowRight')&&document.activeElement.tagName!=='BUTTON'){next()}
 });
-render();
+render();initAuth();
 })();
 </script>
 </body>
