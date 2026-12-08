@@ -136,7 +136,7 @@ function draw(g,F,v,ox,oy){
  const s1=iw*0.5,s2=iw*0.76;
  lab('lab2',X,'SIGNATURE');lab('lab2',X+s1+4,'CERT. EXPIRATION');lab('lab2',X+s2+4,'DATE');
  ul('val2',X,X+s1);ul('val2',X+s1+4,X+s2);ul('val2',X+s2+4,X+iw);
- if(v.sig&&SIGS[v.sig]){const rr=SIGS[v.sig].r,hh=Y.val2[1]*0.85,ww=Math.min(s1-10,hh*rr),h2=ww/rr;g.sig(X+4,Y.val2[0]+Y.val2[1]-h2-1.5,ww,h2,v.sig)}
+ if(v.sig&&SIGS[v.sig]){const rr=SIGS[v.sig].r,x0=X+34,aw=s1-34-4,h2=Math.min(Y.val2[1]+4.5,aw/rr),ww=h2*rr;g.sig(x0+(aw-ww)/2,Y.val2[0]+Y.val2[1]-h2-0.8,ww,h2,v.sig)}
  g.text(todayF(),X+s2+4+(iw-s2-4)/2,Y.val2[0]+Y.val2[1]-5,{size:7,color:C.CH,align:'center'});
  g.text(fmt(v.exp)||'',X+s1+4+(s2-s1-4)/2,Y.val2[0]+Y.val2[1]-5,{size:7,color:C.CH,align:'center'});
  // cut frame
