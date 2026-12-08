@@ -182,7 +182,7 @@ function render(){
  const formMatch=r&&r.f===$('frm').value;
  if(!r){b.className='banner in';b.textContent=DATA.rows.length?'Choose a class and student.':'Load the class data file to begin.'}
  else if(p.over){b.className='banner er';b.textContent='This slip does not fit the logbook size. Tell Hayden.'}
- else if(!formMatch){b.className='banner wn';b.textContent=r.n+' is enrolled in '+r.f+', not '+$('frm').value+'. Check the endorsement type before signing.'}
+ else if(!formMatch){b.className='banner wn';b.textContent=r.n+' is enrolled in '+r.f+', not '+$('frm').value+' (no '+$('frm').value+' course in FlightReady), so the dates are blank. Check the endorsement type before signing.'}
  else if(!r.x){b.className='banner wn';b.textContent='FlightReady does not show this course as complete yet. Confirm the student has finished before you sign.'}
  else{b.className='banner ok';b.textContent='FlightReady shows this course complete'+(r.e?' ('+fmtL(r.e)+')':'')+'.'}
  if(!S.ins&&r){b.className='banner wn';b.textContent='Choose the endorsing instructor so your name, certificate number and expiration are filled in. '+b.textContent}
@@ -276,7 +276,12 @@ window.addEventListener('load',()=>{setTimeout(()=>loadMs(false),0)});
 $('usesig').onchange=()=>{lsSet('ag-sig',$('usesig').checked?'1':'0');render()};
 $('ins').onchange=()=>{S.ins=$('ins').value;lsSet('ag-ins',S.ins);sigUI();if($('mine').checked)fillClasses();else render()};
 $('mine').onchange=fillClasses;$('cls').onchange=()=>{S.cls=$('cls').value;fillStudents()};$('stu').onchange=pick;
-['frm','d1','d2'].forEach(id=>$(id).onchange=render);
+['d1','d2'].forEach(id=>$(id).onchange=render);
+$('frm').onchange=()=>{const f=$('frm').value,r=S.row;
+ if(r&&r.f!==f){const j=DATA.rows.findIndex(x=>x.c===r.c&&x.n===r.n&&x.f===f);
+  if(j>=0){S.row=DATA.rows[j];$('stu').value=String(j);$('d1').value=S.row.s||'';$('d2').value=S.row.e||''}
+  else{$('d1').value='';$('d2').value=''}}   // student has no course of this type: leave the dates blank
+ render()};
 window.addEventListener('resize',()=>{clearTimeout(window.__t);window.__t=setTimeout(render,120)});
 setLoaded(false);fillIns();
 const boot=()=>{fillClasses()};
