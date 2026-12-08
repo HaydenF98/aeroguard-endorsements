@@ -106,8 +106,7 @@ async function initAuth(){var a=msalApp();if(!a)return;try{if(a.initialize)await
 async function tok(interactive){var a=msalApp();if(!a)throw new Error('Microsoft sign-in did not load.');if(a.initialize)await a.initialize();var ac=a.getAllAccounts()[0];
  if(ac){try{return (await a.acquireTokenSilent({scopes:MS.scopes,account:ac})).accessToken}catch(e){}}
  if(!interactive)return null;
- if(isIOS){await a.acquireTokenRedirect({scopes:MS.scopes,account:ac});return null}
- try{var r=await a.acquireTokenPopup({scopes:MS.scopes,account:ac});return r.accessToken}catch(e){if(e&&/popup|blocked|window/i.test(e.errorCode+e.message)){await a.acquireTokenRedirect({scopes:MS.scopes});return null}throw e}}
+ await a.acquireTokenRedirect({scopes:MS.scopes,account:ac});return null}
 async function signIn(){try{var t=await tok(true);var a=msalApp();var ac=a&&a.getAllAccounts()[0];if(ac)who={name:ac.name||ac.username,email:(ac.username||'').toLowerCase()};render()}catch(e){sendNote='Sign-in failed: '+(e.message||e)+'. Tell your instructor.';render()}}
 function signOut(){var a=msalApp();var ac=a&&a.getAllAccounts()[0];who=null;if(a&&ac){try{a.logoutRedirect({account:ac,postLogoutRedirectUri:location.origin+location.pathname})}catch(e){}}render()}
 // report a finished practice test; a Power Automate flow verifies the student's Microsoft token and writes the row
