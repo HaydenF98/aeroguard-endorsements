@@ -275,9 +275,9 @@ async function archive(name,doc){
   const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const fn=ds+' '+name.replace(/\.pdf$/i,'')+(S.ins?' - '+safe(S.ins):'')+'.pdf';
   const url='https://graph.microsoft.com/v1.0/drives/'+REC.driveId+'/items/'+REC.parentId+':/'+encodeURIComponent(MS.folder)+'/'+encodeURIComponent(fn)+':/content?@microsoft.graph.conflictBehavior=rename';
-  const r=await fetch(url,{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':'application/pdf'},body:doc.output('blob')});
+  const r=await fetch(url,{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':'application/pdf'},body:doc.output('arraybuffer')});
   return r.ok?'Copy filed in Teams: Endorsements / '+MS.folder+'.':'NOT FILED IN TEAMS (error '+r.status+'). Tell Hayden.'}
- catch(e){return 'NOT FILED IN TEAMS. Tell Hayden.'}}
+ catch(e){return 'NOT FILED IN TEAMS ('+((e&&(e.name+': '+e.message))||'unknown error')+'). Tell Hayden.'}}
 $('signin').onclick=()=>loadMs(true);
 window.addEventListener('load',()=>{setTimeout(()=>loadMs(false),0)});
 $('usesig').onchange=()=>{lsSet('ag-sig',$('usesig').checked?'1':'0');render()};
