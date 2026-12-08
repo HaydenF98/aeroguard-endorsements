@@ -234,6 +234,7 @@ async function token(interactive,scopes){const app=msalApp();if(!app)throw new E
  const acct=(redir&&redir.account)||app.getAllAccounts()[0];
  if(acct){try{return (await app.acquireTokenSilent({scopes,account:acct})).accessToken}catch(e){}}
  if(!interactive)return null;
+ if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){await app.acquireTokenRedirect({scopes,account:acct});return null}
  try{return (await app.acquireTokenPopup({scopes,account:acct})).accessToken}
  catch(e){if(e&&/popup|blocked|window/i.test(e.errorCode+e.message)){await app.acquireTokenRedirect({scopes});return null}throw e}}
 async function anyToken(interactive){
