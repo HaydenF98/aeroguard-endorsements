@@ -194,9 +194,11 @@ async function save(name,doc){const msg=$('msg');let d=null;try{d=window.claude&
  catch(e){msg.textContent=e&&e.code==='declined'?'Save cancelled.':'Could not save: '+(e&&e.message||'unknown error')}}
 function mkdoc(){return new window.jspdf.jsPDF({unit:'pt',format:'letter'})}
 $('pdf1').onclick=()=>{if(!S.row)return;const F=FORMS[$('frm').value],doc=mkdoc();sheet(doc,F,vals(S.row));save($('frm').value+' Endorsement - '+safe(S.row.n)+'.pdf',doc)};
-$('pdfc').onclick=()=>{const rs=rowsFor(S.cls).filter(([r])=>!$('onlyc').checked||r.x);if(!rs.length){$('msg').textContent='No matching students in this class.';return}
- const doc=mkdoc();rs.forEach(([r],k)=>{if(k)doc.addPage();const f=FORMS[r.f]?r.f:'PPL';const v=vals(r);v.start=r.s;v.end=r.e;sheet(doc,FORMS[f],v)});
- save('Endorsements - '+safe(S.cls)+' ('+rs.length+').pdf',doc)};
+$('pdfc').onclick=()=>{const t=$('frm').value;const rs=rowsFor(S.cls).filter(([r])=>r.f===t&&(!$('onlyc').checked||r.x));if(!rs.length){$('msg').textContent='No '+t+' students in this class'+($('onlyc').checked?' with a completed course':'')+'.';return}
+ const doc=mkdoc();rs.forEach(([r],k)=>{if(k)doc.addPage();const v=vals(r);v.start=r.s;v.end=r.e;sheet(doc,FORMS[t],v)});
+ save(t+' Endorsements - '+safe(S.cls)+' ('+rs.length+').pdf',doc)};
+function pdfcLabel(){$('pdfc').textContent='Save the whole class ('+$('frm').value+' only) (PDF)'}
+$('frm').addEventListener('change',pdfcLabel);pdfcLabel();
 // ---------- init ----------
 function iso(v){v=String(v||'').trim();let m;if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
  if(m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/)){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')}return ''}
