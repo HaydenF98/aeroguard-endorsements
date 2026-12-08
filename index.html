@@ -191,9 +191,14 @@ function sheet(doc,F,v){const W=F.W*72,H=F.H*72,gap=10,gx=(612-2*W-gap)/2,gy=(79
 function safe(s){return s.replace(/[^A-Za-z0-9 ._-]+/g,'').trim().replace(/\s+/g,' ')}
 async function save(name,doc){const msg=$('msg');let okT=false;try{okT=!!(WR&&REC&&await token(false,MS.scopesW))}catch(e){}
  if(!okT){setLoaded(false);msg.textContent='NOT SAVED. '+OFFMSG;return}
+ msg.textContent='Filing a copy in Teams...';
+ const note=await archive(name,doc);
+ if(!/^Copy filed/.test(note)){msg.textContent='NOT SAVED. '+note;return}
  let d=null;try{d=window.claude&&await window.claude.use('downloads')}catch(e){}
- try{if(d){await d.save({filename:name,data:doc.output('blob')})}else{const url=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}msg.textContent='Saved '+name+'.';const note=await archive(name,doc);if(note)msg.textContent+=' '+note}
- catch(e){msg.textContent=e&&e.code==='declined'?'Save cancelled.':'Could not save: '+(e&&e.message||'unknown error')}}
+ try{msg.textContent=note+' Saving '+name+'...';
+  if(d){await d.save({filename:name,data:doc.output('blob')})}else{const url=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+  msg.textContent=note+' Saved '+name+'.'}
+ catch(e){msg.textContent=e&&e.code==='declined'?note+' Download cancelled.':note+' Could not save the PDF: '+(e&&e.message||'unknown error')}}
 function mkdoc(){return new window.jspdf.jsPDF({unit:'pt',format:'letter'})}
 $('pdf1').onclick=()=>{if(!S.row)return;const F=FORMS[$('frm').value],doc=mkdoc();sheet(doc,F,vals(S.row));save($('frm').value+' Endorsement - '+safe(S.row.n)+'.pdf',doc)};
 $('pdfc').onclick=()=>{const t=$('frm').value;const rs=rowsFor(S.cls).filter(([r])=>r.f===t&&(!$('onlyc').checked||r.x));if(!rs.length){$('msg').textContent='No '+t+' students in this class'+($('onlyc').checked?' with a completed course':'')+'.';return}
