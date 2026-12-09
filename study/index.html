@@ -139,6 +139,7 @@ function renderHome(){
   Object.keys(CERTS).forEach(function(k){h+='<button type="button" data-cert="'+k+'" aria-pressed="'+(k===cert)+'">'+CERTS[k]+'</button>'});
   h+='</div>';
   h+='<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><b>'+all.length+' questions</b><div class="mut" style="font-size:14px">'+st.seen+' seen'+(st.pct!==null?' · '+st.pct+'% correct overall':'')+'</div></div></div><div class="bar'+(st.pct>=70?' g':'')+'"><i style="width:'+(st.total?Math.round(100*st.seen/st.total):0)+'%"></i></div></div>';
+  h+='<h2>AeroGuard required practice exam</h2><div class="card"><p style="margin-top:0" class="mut">The exam your instructors expect you to complete: 60 questions drawn at random from the full bank, no feedback until the end, and your score is sent to your instructors. Passing is 70%; instructors look for 90% on full tests.</p><button class="btn" id="req" type="button">Take AeroGuard required practice exam</button></div>';
   h+='<h2>Practice test</h2><div class="card"><p style="margin-top:0" class="mut">A mixed test across every topic with no feedback until the end, like the real thing. A score of 70% or higher passes.</p><div class="row"><label for="mockn" class="mut">Questions</label><select id="mockn">';
   var opts=[20,40,60].filter(function(n){return n<=all.length});if(opts.indexOf(all.length)<0&&all.length<60)opts.push(all.length);
   opts.forEach(function(n,i){h+='<option value="'+n+'"'+(n===(S.mockn||40)?' selected':'')+'>'+n+'</option>'});
@@ -152,6 +153,7 @@ function renderHome(){
   app.querySelectorAll('[data-cert]').forEach(function(b){b.onclick=function(){S.cert=b.getAttribute('data-cert');persist();renderHome()}});
   app.querySelectorAll('[data-topic]').forEach(function(b){b.onclick=function(){startPractice(b.getAttribute('data-topic'))}});
   var si=$('#si');if(si)si.onclick=signIn;var so=$('#so');if(so)so.onclick=signOut;
+  var rq=$('#req');if(rq)rq.onclick=function(){start('exam',shuffle(all.slice()).slice(0,Math.min(60,all.length)),'AeroGuard required practice exam')};
   var mk=$('#mock');if(mk)mk.onclick=function(){S.mockn=+$('#mockn').value;persist();start('exam',pick(all,S.mockn),'Practice test')};
   var rv=$('#rev');if(rv)rv.onclick=function(){start('practice',shuffle(mm),'Missed questions')};
   $('#reset').onclick=function(){$('#confirm').innerHTML='<div class="fb bad" style="margin-top:12px"><b>Erase all saved progress on this device?</b><div class="row" style="margin-top:10px"><button class="btn" id="yes" type="button">Yes, erase</button><button class="btn sec" id="no" type="button">Cancel</button></div></div>';$('#yes').onclick=function(){S.h={};persist();renderHome()};$('#no').onclick=function(){$('#confirm').innerHTML=''}};
