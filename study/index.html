@@ -73,7 +73,7 @@ a{color:var(--or2)}
 <p class="note">Original practice questions written as a study aid, organized by the 14 CFR 61.105 (Private) and 61.65 (Instrument) knowledge areas. They are not actual FAA test questions, and regulations and procedures change, so always verify against current FAA publications and your instructor. Your progress is saved only on this device.</p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
-<script src="questions.js?v=20261210"></script>
+<script src="questions.js?v=20261211"></script>
 <script>
 (function(){
 'use strict';
@@ -153,11 +153,12 @@ function renderHome(){
   app.querySelectorAll('[data-cert]').forEach(function(b){b.onclick=function(){S.cert=b.getAttribute('data-cert');persist();renderHome()}});
   app.querySelectorAll('[data-topic]').forEach(function(b){b.onclick=function(){startPractice(b.getAttribute('data-topic'))}});
   var si=$('#si');if(si)si.onclick=signIn;var so=$('#so');if(so)so.onclick=signOut;
-  var rq=$('#req');if(rq)rq.onclick=function(){start('exam',shuffle(all.slice()).slice(0,Math.min(60,all.length)),'AeroGuard required practice exam')};
-  var mk=$('#mock');if(mk)mk.onclick=function(){S.mockn=+$('#mockn').value;persist();start('exam',pick(all,S.mockn),'Practice test')};
+  var rq=$('#req');if(rq)rq.onclick=function(){start('exam',examPick(all,60),'AeroGuard required practice exam')};
+  var mk=$('#mock');if(mk)mk.onclick=function(){S.mockn=+$('#mockn').value;persist();start('exam',examPick(all,S.mockn),'Practice test')};
   var rv=$('#rev');if(rv)rv.onclick=function(){start('practice',shuffle(mm),'Missed questions')};
   $('#reset').onclick=function(){$('#confirm').innerHTML='<div class="fb bad" style="margin-top:12px"><b>Erase all saved progress on this device?</b><div class="row" style="margin-top:10px"><button class="btn" id="yes" type="button">Yes, erase</button><button class="btn sec" id="no" type="button">Cancel</button></div></div>';$('#yes').onclick=function(){S.h={};persist();renderHome()};$('#no').onclick=function(){$('#confirm').innerHTML=''}};
 }
+function examPick(pool,n){var cap=Math.max(1,Math.round(n*0.15));var f=shuffle(pool.filter(function(q){return q.f})),p=shuffle(pool.filter(function(q){return !q.f}));var out=p.slice(0,Math.max(0,n-Math.min(cap,f.length)));out=out.concat(f.slice(0,n-out.length));if(out.length<n)out=out.concat(p.slice(out.length-Math.min(cap,f.length)).filter(function(x){return out.indexOf(x)<0}).slice(0,n-out.length));return shuffle(out).slice(0,n)}
 function startPractice(topic){var pool=qs(S.cert,topic);start('practice',pick(pool,Math.min(10,pool.length)),topic?T[S.cert][topic]:'All topics')}
 function start(mode,list,title){if(!list.length)return;run={mode:mode,title:title,list:list.map(function(q){return {q:q,order:shuffle([0,1,2]),ans:null}}),i:0,screen:'q',t0:Date.now()};render();window.scrollTo(0,0)}
 function record(q,ok){var h=S.h[q.id]||{n:0,c:0};h.n++;if(ok)h.c++;h.last=ok?'c':'w';S.h[q.id]=h;persist()}
