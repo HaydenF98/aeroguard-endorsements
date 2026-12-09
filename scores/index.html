@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice Test Scores · AeroGuard</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--fg:#14202e;--mut:#5b6b7d;--line:#dbe2ea;--acc:#0b5cab;--ok:#1a7f4b;--okbg:#e3f4ea;--warn:#a15c00;--warnbg:#fff1db}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1720;--card:#17212d;--fg:#e8eef5;--mut:#98a8ba;--line:#2a3746;--acc:#6db3f5;--ok:#5fd49a;--okbg:#14352a;--warn:#f0b35a;--warnbg:#3a2c12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;padding:16px}
+.wrap{max-width:1100px;margin:0 auto}h1{font-size:22px;margin:0 0 2px}.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select,input,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--fg)}
+button{cursor:pointer;background:var(--acc);color:#fff;border-color:var(--acc)}button.ghost{background:transparent;color:var(--acc)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{background:transparent;color:var(--fg);border-color:var(--line)}.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.bd{white-space:normal;color:var(--mut);font-size:13px;min-width:220px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.ok{background:var(--okbg);color:var(--ok)}.no{background:var(--warnbg);color:var(--warn)}
+.msg{padding:12px;border-radius:8px;background:var(--warnbg);color:var(--warn)}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{flex:1 1 140px}.stat b{display:block;font-size:24px}.stat span{color:var(--mut);font-size:13px}
+.hide{display:none}
+</style></head><body><div class="wrap">
+<h1>Practice Test Scores</h1><p class="sub">AeroGuard Flight Training · instructor view</p>
+<div id="app"><div class="card">Loading…</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
+<script>
+var MS={cid:'172b7e73-62e2-42e1-bdb7-8fd2c7494556',tid:'08e61745-5193-422e-b98f-80de1f581f6c',scopes:['User.Read'],
+flow:'https://default08e617455193422eb98f80de1f581f.6c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/21/workflows/000b9d4fd4b7461fbe4d8262d639474b/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=F1-vfJfHRVzG6vcT4xwW4Y5mclKeoLQqYxh8w5VhWHE'};
+var app=document.getElementById('app'),pca=null,rows=[],F={cert:'',student:'',tab:'ready'},loaded=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function msalApp(){if(pca)return pca;if(!window.msal)return null;pca=new window.msal.PublicClientApplication({auth:{clientId:MS.cid,authority:'https://login.microsoftonline.com/'+MS.tid,redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});return pca}
+function say(h){app.innerHTML='<div class="card">'+h+'</div>'}
+function g(r,names){var k=Object.keys(r);for(var i=0;i<names.length;i++){for(var j=0;j<k.length;j++){if(k[j].toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(names[i])===0)return r[k[j]]}}return ''}
+function norm(r){var q=g(r,['qualifies']);var pct=parseFloat(g(r,['percent']));if(pct>0&&pct<=1)pct=pct*100;
+ var mode=String(g(r,['mode']));return{date:g(r,['datetime','date']),student:String(g(r,['student'])).trim(),email:String(g(r,['email'])).toLowerCase(),cert:String(g(r,['certificate'])).trim(),mode:mode,n:+g(r,['questions'])||0,right:+g(r,['correct'])||0,pct:isNaN(pct)?0:pct,q:(q===1||q==='1'||q===true||String(q).toLowerCase()==='true'||String(q).toLowerCase()==='yes')?1:0,min:g(r,['minutes']),bd:String(g(r,['topic']))}}
+function fdate(d){if(typeof d==='number'){var t=new Date(Math.round((d-25569)*86400000));return t.toLocaleString()}var t=new Date(d);return isNaN(t)?String(d):t.toLocaleString()}
+function dval(d){if(typeof d==='number')return d;var t=new Date(d).getTime();return isNaN(t)?0:t}
+async function token(){var a=msalApp();if(!a)throw new Error('Microsoft sign-in did not load');if(a.initialize)await a.initialize();var r=await a.handleRedirectPromise().catch(function(){return null});var ac=(r&&r.account)||a.getAllAccounts()[0];
+ if(ac){try{return (await a.acquireTokenSilent({scopes:MS.scopes,account:ac})).accessToken}catch(e){}}return null}
+function signIn(){var a=msalApp();a.acquireTokenRedirect({scopes:MS.scopes,account:a.getAllAccounts()[0]})}
+async function load(){say('Loading scores…');var t;try{t=await token()}catch(e){return say('Sign-in problem: '+esc(e.message))}
+ if(!t){return say('<p>Sign in with your AeroGuard Microsoft account to see scores. Only instructors on the list can view them.</p><button onclick="signIn()">Sign in</button>')}
+ try{var res=await fetch(MS.flow,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:t})});
+  if(!res.ok)return say('<div class="msg">The score service returned an error ('+res.status+'). Try again in a minute, or tell Hayden.</div>');
+  var j=await res.json();if(!j.ok)return say('<div class="msg">'+esc(j.error||'Not allowed')+'. This page is for AeroGuard instructors only.</div>');
+  rows=(j.rows||[]).map(norm).filter(function(r){return r.student});loaded=true;render()}
+ catch(e){say('<div class="msg">Could not load scores ('+esc(e.message||e)+').</div>')}}
+function groups(list){var m={};list.forEach(function(r){var k=r.email+'|'+r.cert;var x=m[k]||(m[k]={student:r.student,email:r.email,cert:r.cert,tests:0,full:0,qual:0,best:0,last:0});
+ x.tests++;if(r.q){x.qual++}if(/practice test|exam/i.test(r.mode))x.full++;if(r.pct>x.best)x.best=r.pct;var d=dval(r.date);if(d>x.last)x.last=d});
+ return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return a.student.localeCompare(b.student)})}
+function render(){
+ var certs=Array.from(new Set(rows.map(function(r){return r.cert}))).sort(),studs=Array.from(new Set(rows.map(function(r){return r.student}))).sort();
+ var list=rows.filter(function(r){return(!F.cert||r.cert===F.cert)&&(!F.student||r.student===F.student)});
+ var gr=groups(list),ready=gr.filter(function(x){return x.qual>=2});
+ var h='<div class="card"><div class="stats"><div class="stat"><b>'+new Set(rows.map(function(r){return r.email})).size+'</b><span>students</span></div><div class="stat"><b>'+rows.length+'</b><span>tests taken</span></div><div class="stat"><b>'+groups(rows).filter(function(x){return x.qual>=2}).length+'</b><span>ready to endorse</span></div></div></div>';
+ h+='<div class="card row"><select id="fc"><option value="">All certificates</option>'+certs.map(function(c){return'<option'+(F.cert===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+
+ '<select id="fs"><option value="">All students</option>'+studs.map(function(c){return'<option'+(F.student===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><button class="ghost" id="rf">Refresh</button></div>';
+ h+='<div class="tabs">'+[['ready','Ready to endorse ('+ready.length+')'],['all','All students'],['recent','Recent tests']].map(function(t){return'<button data-t="'+t[0]+'" class="'+(F.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div><div class="card tw">';
+ if(!rows.length)h+='<p>No scores yet. They appear here once students finish a practice test while signed in.</p>';
+ else if(F.tab==='recent'){var rc=list.slice().sort(function(a,b){return dval(b.date)-dval(a.date)}).slice(0,100);
+  h+='<table><tr><th>When</th><th>Student</th><th>Certificate</th><th>Mode</th><th>Score</th><th>Qualifies</th><th>Min</th><th>Topics</th></tr>'+rc.map(function(r){return'<tr><td>'+esc(fdate(r.date))+'</td><td>'+esc(r.student)+'</td><td>'+esc(r.cert)+'</td><td>'+esc(r.mode)+'</td><td>'+r.right+'/'+r.n+' ('+Math.round(r.pct)+'%)</td><td><span class="pill '+(r.q?'ok':'no')+'">'+(r.q?'Yes':'No')+'</span></td><td>'+esc(r.min)+'</td><td class="bd">'+esc(r.bd)+'</td></tr>'}).join('')+'</table>'}
+ else{var d=F.tab==='ready'?ready:gr;
+  if(!d.length)h+='<p>'+(F.tab==='ready'?'Nobody has two qualifying full tests (90%+) yet for this selection.':'No results for this selection.')+'</p>';
+  else h+='<table><tr><th>Student</th><th>Certificate</th><th>Qualifying tests</th><th>Best</th><th>Tests taken</th><th>Last test</th><th>Status</th></tr>'+d.map(function(x){var ok=x.qual>=2;return'<tr><td>'+esc(x.student)+'</td><td>'+esc(x.cert)+'</td><td>'+x.qual+'</td><td>'+Math.round(x.best)+'%</td><td>'+x.tests+'</td><td>'+(x.last?esc(new Date(x.last).toLocaleDateString()):'')+'</td><td><span class="pill '+(ok?'ok':'no')+'">'+(ok?'Ready to endorse':'Needs '+(2-x.qual)+' more')+'</span></td></tr>'}).join('')+'</table>'}
+ h+='</div>';app.innerHTML=h;
+ document.getElementById('fc').onchange=function(e){F.cert=e.target.value;render()};document.getElementById('fs').onchange=function(e){F.student=e.target.value;render()};document.getElementById('rf').onclick=load;
+ Array.prototype.forEach.call(app.querySelectorAll('.tabs button'),function(b){b.onclick=function(){F.tab=b.getAttribute('data-t');render()}})}
+window.addEventListener('load',load);
+</script></body></html>
