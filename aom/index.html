@@ -143,6 +143,7 @@ function render(){
   if(run&&run.screen==='dn')return renderDrillNum();
   if(run&&run.screen==='df')return renderDrillFlow();
   if(run&&run.screen==='dr')return renderDrillRes();
+  if(view.n==='panel')return renderPanel();
   if(view.n==='lesson')return renderLesson();
   if(view.n==='learn')return renderLearn(view.t);
   if(view.n==='drills')return renderDrills();
@@ -277,6 +278,79 @@ function renderLesson(){
     show()}
 }
 
+// ---- G1000 panel trainer (images from AOM Sec 7, pp. 27 and 29) ----
+var PANELS={
+ pfd:{img:'pfd.png',w:537,h:350,title:'Primary Flight Display (PFD)',ref:'Sec 7, p. 27',s:[
+  ['nav_vol','NAV volume and identifier knob','Navigation frequency volume and identifier knob (PUSH ID).',33,25,32,32],
+  ['nav_x','NAV frequency transfer button','Swaps the active and standby navigation frequencies.',49,45,28,18],
+  ['nav_set','NAV frequency set knobs','Sets the standby navigation frequency. PUSH 1-2 selects the NAV 1 or NAV 2 tuning box.',40,95,46,46],
+  ['hdg','Heading bug control','Moves the heading bug. PUSH HDG SYNC sets the bug to the current heading.',40,155,46,46],
+  ['alt','Altitude reference set knob','Sets the selected altitude (the altitude preselect used by the autopilot).',30,318,46,46],
+  ['com_vol','COM volume and squelch knob','Communications frequency volume and squelch knob (PUSH SQ).',514,25,32,32],
+  ['com_x','COM frequency transfer button','Swaps the active and standby communications frequencies.',516,46,28,18],
+  ['com_set','COM frequency set knobs','Sets the standby communications frequency. PUSH 1-2 selects COM 1 or COM 2.',510,100,46,46],
+  ['crs','CRS / BARO knob','Large knob is the altimeter (BARO) setting. Small knob is the course. PUSH CRS CTR centers the course.',510,155,52,46],
+  ['range','RANGE / PAN knob','Map range knob and cursor control. PUSH PAN turns the knob into a cursor.',503,203,52,52],
+  ['dto','Direct-to button','Flight planning button.',490,244,24,16],
+  ['menu','MENU button','FMS control button.',517,244,26,16],
+  ['fpl','FPL button','Flight plan button.',490,265,26,16],
+  ['proc','PROC button','Procedures button, a flight planning button.',517,265,26,16],
+  ['clr','CLR button','FMS control button (clear).',490,285,26,16],
+  ['ent','ENT button','FMS control button (enter).',517,285,26,16],
+  ['fms','FMS knob','FMS control knob. PUSH CRSR turns on the cursor.',500,320,48,48],
+  ['top','Frequencies and navigation data bar','NAV 1 and 2 and COM 1 and 2 frequencies across the top, with waypoint, distance, desired track and track.',270,24,190,24],
+  ['asi','Airspeed tape','Indicated airspeed with the color-coded speed ranges. TAS is shown at the bottom.',153,130,44,118],
+  ['att','Attitude indicator','Pitch and roll. Slip information is a trapezoid under the bank pointer; one width is a one ball width slip.',270,110,170,80],
+  ['altt','Altitude tape','Altitude with the selected altitude at the top and the BARO setting at the bottom.',360,130,52,130],
+  ['hsi','HSI and rotating compass card','Heading and course deviation. Standard rate is when the turn rate trend vector stops at the second tick mark.',270,240,112,112],
+  ['oat','OAT','Outside air temperature, lower left corner of the PFD.',101,296,34,12],
+  ['xpdr','Transponder and timer bar','Transponder code and mode, local time and timer.',396,296,122,12],
+  ['sk','PFD softkeys','Softkey buttons along the bottom (INSET, PFD, CDI, OBS, XPDR, REFS, NRST, ALERTS).',270,331,380,18]]},
+ mfd:{img:'mfd.png',w:639,h:416,title:'Multi-Function Display (MFD)',ref:'Sec 7, pp. 29-30',s:[
+  ['nav_vol','NAV volume and identifier knob','Navigation frequency volume and identifier knob (PUSH ID).',38,27,32,32],
+  ['nav_x','NAV frequency transfer button','Swaps the active and standby navigation frequencies.',58,55,28,18],
+  ['nav_set','NAV frequency set knobs','Sets the standby navigation frequency. PUSH 1-2 selects NAV 1 or NAV 2.',40,93,46,46],
+  ['hdg','Heading bug control','Moves the heading bug. PUSH HDG SYNC sets the bug to the current heading.',40,169,46,46],
+  ['alt','ALT knob','Altitude reference set knob.',38,382,50,50],
+  ['com_vol','COM volume and squelch knob','Communications frequency volume and squelch knob (PUSH SQ).',600,27,32,32],
+  ['com_x','COM frequency transfer button','Swaps the active and standby communications frequencies.',583,55,28,18],
+  ['com_set','COM frequency set knobs','Sets the standby communications frequency. PUSH 1-2 selects COM 1 or COM 2.',600,93,46,46],
+  ['crs','CRS / BARO knob','Large knob is the altimeter (BARO) setting. Small knob is the course.',600,170,56,48],
+  ['range','RANGE / PAN knob','Map range knob and cursor control.',600,236,56,56],
+  ['btn','FMS buttons','Direct-to, MENU, FPL, PROC, CLR and ENT buttons.',596,315,66,64],
+  ['fms','FMS knob','Large FMS knob selects the MFD page groups (waypoint, auxiliary, flight plan, nearest). The options disappear after 10 seconds of inactivity.',600,384,50,50],
+  ['top','Frequencies and navigation data bar','COM and NAV frequencies with waypoint, distance, desired track and track.',400,34,300,34],
+  ['rpm','Tachometer','Engine RPM gauge in the Engine Indicating System (EIS) window. The EIS shows at all times, whatever page is selected.',126,60,76,64],
+  ['oil','Oil pressure and temperature','Oil pressure (psi) and oil temperature (°F). Normal pressure is 55 to 95 psi; temperature 100 to 245 °F (Sec 2).',150,136,100,52],
+  ['fuelc','Fuel calculations','FFLOW GPH (fuel flow), GAL USED and GAL REM (gallons remaining). Press FOB SYNC after avionics power-up so these are accurate.',150,215,112,62],
+  ['fqty','Fuel quantity','Fuel quantity for the left and right tanks, 0 to 32 gallons on the scale.',128,268,100,28],
+  ['elec','Electrical','Bus voltage and amps. Bus voltage should be 28 volts plus or minus 1 volt at the ground check.',150,342,112,60],
+  ['map','Navigation map','The map page, with the aircraft symbol, flight plan track and waypoints.',375,225,270,230],
+  ['sk','MFD softkeys','Softkey buttons along the bottom, with the active page softkey labels above them.',330,392,470,18]]}};
+function renderPanel(){
+  var p=view.p||'pfd',m=view.m||'explore',P=PANELS[p];
+  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>G1000 panel</h2><div class="mut">Pictures are from the AOM. Standby instrument and audio panel are not shown in the AOM pictures.</div><div class="seg" style="margin:10px 0" role="group"><button type="button" data-p="pfd" aria-pressed="'+(p==='pfd')+'">PFD</button><button type="button" data-p="mfd" aria-pressed="'+(p==='mfd')+'">MFD</button></div><div class="seg" style="margin-bottom:12px" role="group"><button type="button" data-m="explore" aria-pressed="'+(m==='explore')+'">Explore</button><button type="button" data-m="quiz" aria-pressed="'+(m==='quiz')+'">Quiz me</button></div>';
+  h+='<div id="pbox" style="position:relative;width:100%;max-width:720px;margin:0 auto;aspect-ratio:'+P.w+'/'+P.h+'"><img src="'+P.img+'" alt="'+esc(P.title)+'" style="width:100%;height:100%;display:block">';
+  P.s.forEach(function(s,i){h+='<button type="button" class="hs" data-i="'+i+'" aria-label="'+esc(s[1])+'" style="position:absolute;left:'+((s[3]-s[5]/2)/P.w*100).toFixed(2)+'%;top:'+((s[4]-s[6]/2)/P.h*100).toFixed(2)+'%;width:'+(s[5]/P.w*100).toFixed(2)+'%;height:'+(s[6]/P.h*100).toFixed(2)+'%"></button>'});
+  h+='</div><div id="pinfo" class="card" style="margin-top:12px" role="status" aria-live="polite"></div><div class="mut" style="font-size:13px;margin-top:6px">AOM: '+esc(P.ref)+'</div>';
+  app.innerHTML=h;
+  var css=document.getElementById('hsty');if(!css){css=document.createElement('style');css.id='hsty';css.textContent='.hs{background:rgba(238,146,50,.0);border:2px solid transparent;border-radius:8px;cursor:pointer;padding:0;min-width:24px;min-height:24px}.hs:hover,.hs:focus-visible,.hs.on{border-color:#ee9232;background:rgba(238,146,50,.22)}.hs.good{border-color:#6fd08c;background:rgba(111,208,140,.35)}.hs.bad{border-color:#ff8a80;background:rgba(255,138,128,.35)}';document.head.appendChild(css)}
+  $('#bk').onclick=function(){go('home')};
+  app.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){view.p=b.getAttribute('data-p');render()}});
+  app.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){view.m=b.getAttribute('data-m');render()}});
+  var info=$('#pinfo');
+  if(m==='explore'){info.innerHTML='<span class="mut">Tap any control or display area to learn what it is.</span>';
+    app.querySelectorAll('.hs').forEach(function(b){b.onclick=function(){app.querySelectorAll('.hs.on').forEach(function(x){x.classList.remove('on')});b.classList.add('on');var s=P.s[+b.getAttribute('data-i')];info.innerHTML='<b>'+esc(s[1])+'</b><div style="margin-top:4px">'+esc(s[2])+'</div>'}})}
+  else{
+    var order=shuffle(P.s.map(function(s,i){return i})),k=0,right=0,tries=0;
+    var ask=function(){if(k>=order.length){info.innerHTML='<div class="score">'+right+'/'+order.length+'</div><div class="mut">found on the first try</div><div class="row" style="margin-top:10px"><button class="btn" id="qa" type="button">Go again</button></div>';$('#qa').onclick=function(){render()};return}
+      tries=0;info.innerHTML='<div class="mut" style="font-size:14px">'+(k+1)+' of '+order.length+'</div><b>Tap: '+esc(P.s[order[k]][1])+'</b>'};
+    app.querySelectorAll('.hs').forEach(function(b){b.onclick=function(){if(k>=order.length)return;var i=+b.getAttribute('data-i');
+      if(i===order[k]){if(!tries)right++;b.classList.add('good');var q=P.s[i];info.innerHTML='<div class="fb ok"><h3>Correct</h3><div>'+esc(q[2])+'</div></div><div style="margin-top:10px"><button class="btn" id="qn" type="button">Next</button></div>';$('#qn').onclick=function(){app.querySelectorAll('.hs.good,.hs.bad').forEach(function(x){x.classList.remove('good','bad')});k++;ask()};$('#qn').focus()}
+      else{tries++;b.classList.add('bad');setTimeout(function(){b.classList.remove('bad')},700)}}});
+    ask()}
+}
+
 var SEC={lim:'Section 2 (Limitations)',emg:'Sections 3.1 and 3.2 (Emergency procedures)',nrm:'Sections 4.1 and 4.2 (Normal procedures)',perf:'Section 5 (Performance)',wb:'Section 6 (Weight & balance)',sys:'Section 7 (Systems)'};
 function band(s){if(!s.n||s.n<5)return 'none';return s.pct<70?'weak':(s.pct<PASS?'ok':'strong')}
 var BL={weak:'Weak',ok:'Okay',strong:'Strong',none:'Not enough answers yet'};
@@ -314,6 +388,7 @@ function renderHome(){
   h+='<h2>Learn</h2><div class="grid">';
   Object.keys(T).forEach(function(t){var n=CARDS.filter(function(c){return c.t===t&&okV(c.v)}).length;h+='<button class="tile" data-learn="'+t+'" type="button"><b>'+esc(T[t])+'</b><small>'+n+' study cards</small></button>'});
   h+='</div>';
+  h+='<h2>G1000 panel</h2><div class="card"><p style="margin-top:0" class="mut">See the PFD and MFD from the AOM and tap each control to learn it, then quiz yourself.</p><button class="btn" id="pnl" type="button">Open the G1000 panel</button></div>';
   h+='<h2>Practice quiz by section</h2><div class="grid"><button class="tile" data-topic="" type="button"><b>All sections</b><small>Mixed, weighted toward questions you missed or have not seen</small></button>';
   Object.keys(T).forEach(function(t){var l=qs(t),s=stat(l);h+='<button class="tile" data-topic="'+t+'" type="button"><b>'+esc(T[t])+'</b><small>'+l.length+' questions'+(s.pct!==null?' · '+s.pct+'% correct':' · not started')+'</small><div class="bar'+(s.pct>=70?' g':'')+'"><i style="width:'+(s.pct||0)+'%"></i></div></button>'});
   h+='</div>';
@@ -325,7 +400,7 @@ function renderHome(){
   app.querySelectorAll('[data-learn]').forEach(function(b){b.onclick=function(){go('learn',b.getAttribute('data-learn'))}});
   var si=$('#si');if(si)si.onclick=signIn;var so=$('#so');if(so)so.onclick=signOut;
   $('#req').onclick=function(){start('exam',examPick(all,60),'AOM exam')};
-  $('#drl').onclick=function(){go('drills')};
+  $('#drl').onclick=function(){go('drills')};$('#pnl').onclick=function(){go('panel')};
   var rv=$('#rev');if(rv)rv.onclick=function(){start('practice',shuffle(mm),'Missed questions')};
   $('#reset').onclick=function(){$('#confirm').innerHTML='<div class="fb bad" style="margin-top:12px"><b>Erase all saved progress on this device?</b><div class="row" style="margin-top:10px"><button class="btn" id="yes" type="button">Yes, erase</button><button class="btn sec" id="no" type="button">Cancel</button></div></div>';$('#yes').onclick=function(){S.h={};S.d={};persist();renderHome()};$('#no').onclick=function(){$('#confirm').innerHTML=''}};
 }
