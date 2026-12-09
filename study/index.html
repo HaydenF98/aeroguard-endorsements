@@ -64,7 +64,7 @@ a{color:var(--or2)}
 @media (prefers-color-scheme:dark){a{color:var(--or)}}
 .sr{position:absolute;left:-9999px}
 :focus-visible{outline:3px solid var(--or);outline-offset:2px}
-</style>
+.figs{margin:10px 0}.figs img{display:block;max-width:100%;height:auto;margin:8px auto;border:1px solid #cfd6de;border-radius:8px;background:#fff}</style>
 </head>
 <body>
 <div class="wrap">
@@ -73,7 +73,7 @@ a{color:var(--or2)}
 <p class="note">Original practice questions written as a study aid, organized by the 14 CFR 61.105 (Private) and 61.65 (Instrument) knowledge areas. They are not actual FAA test questions, and regulations and procedures change, so always verify against current FAA publications and your instructor. Your progress is saved only on this device.</p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
-<script src="questions.js?v=20261209"></script>
+<script src="questions.js?v=20261210"></script>
 <script>
 (function(){
 'use strict';
@@ -165,7 +165,7 @@ function renderQ(){
   var it=run.list[run.i],q=it.q,exam=run.mode==='exam',done=it.ans!==null,L='ABC';
   var h='<div class="meta"><span>'+esc(run.title)+' · Question '+(run.i+1)+' of '+run.list.length+'</span><span class="chip">'+esc(T[q.c][q.t])+'</span></div>';
   h+='<div class="bar"><i style="width:'+Math.round(100*run.i/run.list.length)+'%"></i></div>';
-  h+='<div class="card" style="margin-top:12px"><p class="q" id="qt">'+esc(q.q)+'</p><div class="choices" role="group" aria-labelledby="qt">';
+  h+='<div class="card" style="margin-top:12px"><p class="q" id="qt">'+esc(q.q)+'</p>'+(q.f?'<div class="figs">'+q.f.map(function(f){return '<a href="figs/'+f+'" target="_blank" rel="noopener"><img src="figs/'+f+'" alt="'+esc(q.q.split('.)')[0].replace('(','')+')')+'" loading="lazy"></a>'}).join('')+'<div class="mut" style="font-size:13px">Tap a figure to enlarge it.</div></div>':'')+'<div class="choices" role="group" aria-labelledby="qt">';
   it.order.forEach(function(oi,pos){
     var cls='choice',dis='';
     if(exam){if(it.ans===oi)cls+=' sel'}
