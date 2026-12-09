@@ -151,16 +151,33 @@ function render(){
 }
 // ---- interactive Section 2 lesson ----
 var LSTEPS=['Airspeeds','Maneuvering speed','Weight and CG','Engine gauges','Go or no-go'];
-function dialSvg(min,max,zones,v,lab){
+function dialSvg(min,max,zones,v,lab,dk){
   var cx=100,cy=100,sw=270,a0=135;
   function ang(x){return (a0+sw*(Math.min(Math.max(x,min),max)-min)/(max-min))*Math.PI/180}
   function pt(x,r){var a=ang(x);return [cx+r*Math.cos(a),cy+r*Math.sin(a)]}
   function arc(a,b,r,col,w){var p=pt(a,r),q=pt(b,r),big=(b-a)/(max-min)*sw>180?1:0;return '<path d="M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' A'+r+' '+r+' 0 '+big+' 1 '+q[0].toFixed(1)+' '+q[1].toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'}
-  var s='<svg viewBox="0 0 200 200" role="img" aria-label="'+esc(lab)+' dial reading '+v+'" style="max-width:260px;width:100%;display:block;margin:0 auto"><circle cx="100" cy="100" r="96" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>';
+  var s='<svg viewBox="0 0 200 200" role="img" aria-label="'+esc(lab)+' dial reading '+v+'" style="max-width:260px;width:100%;display:block;margin:0 auto"><circle cx="100" cy="100" r="96" fill="'+(dk?"#101011":"var(--card)")+'" stroke="'+(dk?"#666":"var(--line)")+'" stroke-width="2"/>';
   zones.forEach(function(z){s+=arc(z.a,z.b,z.r||80,z.c,z.w||9)});
   var tip=pt(v,70),bk=pt(v,-10);
-  s+='<line x1="'+bk[0].toFixed(1)+'" y1="'+bk[1].toFixed(1)+'" x2="'+tip[0].toFixed(1)+'" y2="'+tip[1].toFixed(1)+'" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="var(--ink)"/><text x="100" y="150" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">'+v+'</text><text x="100" y="168" text-anchor="middle" font-size="11" fill="var(--mut)">'+esc(lab)+'</text></svg>';
+  s+='<line x1="'+bk[0].toFixed(1)+'" y1="'+bk[1].toFixed(1)+'" x2="'+tip[0].toFixed(1)+'" y2="'+tip[1].toFixed(1)+'" stroke="'+(dk?"#fff":"var(--ink)")+'" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="'+(dk?"#fff":"var(--ink)")+'"/><text x="100" y="150" text-anchor="middle" font-size="20" font-weight="700" fill="'+(dk?"#fff":"var(--ink)")+'">'+v+'</text><text x="100" y="168" text-anchor="middle" font-size="11" fill="'+(dk?"#bbb":"var(--mut)")+'">'+esc(lab)+'</text></svg>';
   return s}
+function tapeSvg(v,va,lab){
+  var W=130,H=316,py=3.4,cy=155,tx=40,tw=62;
+  function Y(k){return cy-(k-v)*py}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="G1000 airspeed tape reading '+v+' KIAS" style="max-width:190px;width:100%;display:block;margin:0 auto;border-radius:8px" font-family="Arial,Helvetica,sans-serif"><rect width="'+W+'" height="'+H+'" rx="8" fill="#101011"/><clipPath id="tp"><rect x="'+tx+'" y="10" width="'+tw+'" height="'+(H-20)+'"/></clipPath><rect x="'+tx+'" y="10" width="'+tw+'" height="'+(H-20)+'" fill="#2a2f36" stroke="#cfd3d8" stroke-width="1"/><g clip-path="url(#tp)">';
+  function seg(a,b,c,x,w){var y1=Y(b),y2=Y(a);s+='<rect x="'+x+'" y="'+y1.toFixed(1)+'" width="'+w+'" height="'+(y2-y1).toFixed(1)+'" fill="'+c+'"/>'}
+  seg(50,125,'#2bb04a',tx+tw-5,5);seg(125,154,'#f0c000',tx+tw-5,5);seg(154,200,'#e03030',tx+tw-5,5);seg(45,102,'#fff',tx+tw-9,3);
+  for(var k=Math.ceil((v-50)/5)*5;k<=v+50;k+=5){if(k<0)continue;var y=Y(k);s+='<line x1="'+(tx+tw-16)+'" x2="'+(tx+tw-10)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#fff" stroke-width="1"/>';if(k%10===0)s+='<text x="'+(tx+tw-20)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" font-size="12" fill="#fff">'+k+'</text>'}
+  if(va){var ya=Y(va);s+='<path d="M'+tx+' '+ya.toFixed(1)+' l10 -6 v12z" fill="#2fd0ff"/><text x="'+(tx+13)+'" y="'+(ya+4).toFixed(1)+'" font-size="11" font-weight="700" fill="#2fd0ff">Va</text>'}
+  s+='</g><path d="M'+(tx-4)+' '+(cy-13)+' h'+(tw-6)+' l9 13 l-9 13 h-'+(tw-6)+'z" fill="#000" stroke="#fff" stroke-width="1.2"/><text x="'+(tx+tw-12)+'" y="'+(cy+8)+'" text-anchor="end" font-size="22" font-weight="700" fill="#fff">'+v+'</text><text x="'+(W/2)+'" y="'+(H-3)+'" text-anchor="middle" font-size="10" fill="#bbb">'+esc(lab||'KIAS')+'</text></svg>';
+  return s}
+function barSvg(min,max,zones,v,lab){
+  var x0=20,x1=300,y=46,h=14;function X(k){return x0+(Math.min(Math.max(k,min),max)-min)/(max-min)*(x1-x0)}
+  var s='<svg viewBox="0 0 320 110" role="img" aria-label="G1000 '+esc(lab)+' reading '+v+'" style="max-width:420px;width:100%;display:block;margin:0 auto;border-radius:8px" font-family="Arial,Helvetica,sans-serif"><rect width="320" height="110" rx="8" fill="#101011"/><text x="20" y="22" font-size="12" fill="#ddd">'+esc(lab)+'</text><text x="300" y="24" text-anchor="end" font-size="20" font-weight="700" fill="#fff">'+v+'</text>';
+  zones.forEach(function(z){s+='<rect x="'+X(z.a).toFixed(1)+'" y="'+y+'" width="'+(X(z.b)-X(z.a)).toFixed(1)+'" height="'+h+'" fill="'+z.c+'"/>'});
+  var px=X(v);s+='<path d="M'+px.toFixed(1)+' '+(y-3)+' l-7 -12 h14z" fill="#fff"/><line x1="'+px.toFixed(1)+'" x2="'+px.toFixed(1)+'" y1="'+(y-3)+'" y2="'+(y+h+3)+'" stroke="#fff" stroke-width="2"/><text x="20" y="'+(y+h+20)+'" font-size="11" fill="#bbb">'+min+'</text><text x="300" y="'+(y+h+20)+'" text-anchor="end" font-size="11" fill="#bbb">'+max+'</text></svg>';
+  return s}
+
 var CG='#1d7a3c',YE='#e0a100',RD='#b3261e',WH='#9aa0a6';
 function chkBox(id,q,opts,ans,why){
   var h='<div class="card" style="margin-top:14px"><b>Check yourself</b><p class="q" style="font-size:18px;margin:6px 0 10px">'+esc(q)+'</p><div class="choices" id="'+id+'">';
@@ -180,7 +197,7 @@ function renderLesson(){
   var h='<button class="btn sec" id="bk" type="button">Back</button><h2>Section 2: Limitations, interactive</h2><div class="mut">Move the controls and watch what happens. Each step ends with a quick check.</div>'+lessonNav(st);
   var ctl='style="width:100%;min-height:36px"';
   if(st===0){
-    h+='<div class="card"><b>Airspeed indicator</b><div class="mut" style="font-size:14px">Drag the airspeed. Set flaps and air conditions to see which limits apply.</div>'+
+    h+='<div class="card"><b>'+(S.ver==='G'?'G1000 airspeed tape':'Airspeed indicator')+'</b><div class="mut" style="font-size:14px">Drag the airspeed. Set flaps and air conditions to see which limits apply.</div>'+
     '<div id="dial"></div><input id="sl" type="range" min="30" max="170" value="90" '+ctl+' aria-label="Airspeed KIAS"><div class="row" style="margin-top:8px"><label><input type="checkbox" id="fl"> Flaps extended</label><label><input type="checkbox" id="rg"> Rough air</label></div><div id="msg" class="fb" role="status" style="margin-top:10px"></div></div>'+
     '<div class="mut" style="font-size:14px;margin-top:8px">Red 154 KIAS (Vne). Yellow 125 to 154 (smooth air only). Green 50 to 125 (Vs1 to Vno). White 45 to 102 (Vso to Vfe). AOM Sec 2, pp. 7-8.</div>'+
     chkBox('c1','You are cruising at 140 KIAS in smooth air with flaps up. Is that allowed?',['Yes, it is in the yellow arc and the air is smooth','No, anything above 125 KIAS is prohibited','Yes, anywhere below 154 KIAS in any air'],0,'The yellow arc (125 to 154 KIAS) is the caution range, allowed in smooth air only. Above 154 KIAS (Vne) is never allowed.');
@@ -210,7 +227,7 @@ function renderLesson(){
   if(st===0){
     var upd=function(){var v=+$('#sl').value,f=$('#fl').checked,r=$('#rg').checked;
       var z=[{a:50,b:125,c:CG},{a:125,b:154,c:YE},{a:154,b:170,c:RD},{a:45,b:102,c:'#d9dde2',r:68,w:6}];
-      $('#dial').innerHTML=dialSvg(30,170,z,v,'KIAS');
+      $('#dial').innerHTML=S.ver==='G'?tapeSvg(v,0,'G1000 airspeed, KIAS'):dialSvg(30,170,z,v,'KIAS');
       if(v>154)setMsg(false,'Above Vne (154 KIAS). Never exceed.');
       else if(f&&v>102)setMsg(false,'Above Vfe (102 KIAS) with flaps extended. Slow down or retract flaps.');
       else if(v>125&&r)setMsg(false,'Yellow arc (125 to 154 KIAS) is for smooth air only. Rough air: slow to Va or below.');
@@ -219,15 +236,15 @@ function renderLesson(){
       else setMsg(true,f?'Flap operating range (white arc 45 to 102 KIAS).':'Normal operating range (green arc 50 to 125 KIAS).')};
     ['sl','fl','rg'].forEach(function(i){$('#'+i).oninput=upd;$('#'+i).onchange=upd});upd();wireChk('c1',0,'The yellow arc (125 to 154 KIAS) is the caution range, allowed in smooth air only. Above 154 KIAS (Vne) is never allowed.')}
   if(st===1){
-    var g=false;
+    var g=(S.ver==='G');
     var upd1=function(){var w=+$('#sl').value;if(g&&w<1917){w=1917;$('#sl').value=w}
       var lo=g?1917:1634,vlo=g?98:89,va=Math.round(vlo+(w-lo)*(113-vlo)/(2550-lo));
-      $('#dial').innerHTML=dialSvg(60,130,[{a:60,b:va,c:CG},{a:va,b:130,c:YE}],va,'Va'+' KIAS at '+w+' lb');
+      $('#dial').innerHTML=g?tapeSvg(va,va,'Va at '+w+' lb'):dialSvg(60,130,[{a:60,b:va,c:CG},{a:va,b:130,c:YE}],va,'Va'+' KIAS at '+w+' lb');
       setMsg(true,'Va'+' is about '+va+' KIAS at '+w+' lb. No full or abrupt control movements above it, and do not exceed it in rough air. It is lower at lighter weights.')};
     $('#sl').oninput=upd1;
     $('#mv').onclick=function(){g=false;$('#sl').min=1634;$('#mv').setAttribute('aria-pressed','true');$('#mg').setAttribute('aria-pressed','false');upd1()};
     $('#mg').onclick=function(){g=true;$('#sl').min=1917;$('#mg').setAttribute('aria-pressed','true');$('#mv').setAttribute('aria-pressed','false');upd1()};
-    upd1();wireChk('c2',1,'Va at 1,800 lb interpolates to about 93 KIAS (89 at 1,634 to 113 at 2,550). Maneuvering speed decreases at lighter weight.')}
+    if(g){$('#sl').min=1917;$('#mg').setAttribute('aria-pressed','true');$('#mv').setAttribute('aria-pressed','false')}upd1();wireChk('c2',1,'Va at 1,800 lb interpolates to about 93 KIAS (89 at 1,634 to 113 at 2,550). Maneuvering speed decreases at lighter weight.')}
   if(st===2){
     var util=false;
     function fwd(w){if(util)return w<=2050?82:82+(w-2050)/80;return w<=2050?82:82+6.6*(w-2050)/500}
@@ -252,10 +269,10 @@ function renderLesson(){
      {n:'Tachometer',u:'RPM',min:0,max:3000,val:2000,step:50,z:[{a:500,b:2700,c:CG},{a:2700,b:3000,c:RD}],f:function(v){return v<500?[true,'Below the green arc (500 RPM).']:v<2700?[true,'Normal operating range (500 to 2,700 RPM).']:[false,'At or above the 2,700 RPM red line (maximum, takeoff power).']}},
      {n:'Fuel pressure',u:'psi',min:0,max:10,val:4,step:.1,z:[{a:.5,b:8,c:CG},{a:0,b:.5,c:RD},{a:8,b:10,c:RD}],f:function(v){return v<.5?[false,'Below the 1/2 psi minimum.']:v<=8?[true,'Normal operating range (1/2 to 8 psi).']:[false,'Above the 8 psi maximum.']}},
      {n:'Vacuum',u:'in Hg',min:3,max:7,val:5,step:.1,z:[{a:4.8,b:5.2,c:CG},{a:3,b:4.8,c:RD},{a:5.2,b:7,c:RD}],f:function(v){return v<4.8?[false,'Below 4.8 in Hg. The VACUUM INOP light comes on.']:v<=5.2?[true,'Normal operating range (4.8 to 5.2 in Hg).']:[false,'Above 5.2 in Hg. Too high can damage the gyros.']}}];
-    var cur=0;
+    var cur=0;if(S.ver==='G')G=G.filter(function(x){return x.n==='Oil pressure'||x.n==='Oil temperature'||x.n==='Tachometer'});
     var sel=function(){var o=G[cur];$('#gs').innerHTML=G.map(function(x,i){return '<button type="button" data-g="'+i+'" aria-pressed="'+(i===cur)+'" style="min-height:40px;font-size:14px">'+x.n+'</button>'}).join('');
       $('#gs').querySelectorAll('button').forEach(function(b){b.onclick=function(){cur=+b.getAttribute('data-g');var s=$('#sl');var x=G[cur];s.min=x.min;s.max=x.max;s.step=x.step;s.value=x.val;sel();upd3()}})};
-    var upd3=function(){var o=G[cur],v=+$('#sl').value;$('#dial').innerHTML=dialSvg(o.min,o.max,o.z,v,o.n+' ('+o.u+')');var r=o.f(v);setMsg(r[0],r[1])};
+    var upd3=function(){var o=G[cur],v=+$('#sl').value;$('#dial').innerHTML=S.ver==='G'?(o.n==='Tachometer'?dialSvg(o.min,o.max,o.z,v,o.n+' ('+o.u+')',1):barSvg(o.min,o.max,o.z,v,'G1000 '+o.n+' ('+o.u+')')):dialSvg(o.min,o.max,o.z,v,o.n+' ('+o.u+')');var r=o.f(v);setMsg(r[0],r[1])};
     var s0=$('#sl');s0.min=G[0].min;s0.max=G[0].max;s0.step=1;s0.value=70;s0.oninput=upd3;sel();upd3();wireChk('c4',1,'95 to 115 psi is the yellow ground warm-up range. The maximum is 115 psi (red line). Normal operation is 55 to 95 psi. AOM Sec 2, p. 10.')}
   if(st===4){
     var SC=[
