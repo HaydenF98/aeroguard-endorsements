@@ -186,8 +186,8 @@ function renderLesson(){
     chkBox('c1','You are cruising at 140 KIAS in smooth air with flaps up. Is that allowed?',['Yes, it is in the yellow arc and the air is smooth','No, anything above 125 KIAS is prohibited','Yes, anywhere below 154 KIAS in any air'],0,'The yellow arc (125 to 154 KIAS) is the caution range, allowed in smooth air only. Above 154 KIAS (Vne) is never allowed.');
   }
   if(st===1){
-    h+='<div class="card"><b>Maneuvering speed</b><div class="mut" style="font-size:14px">Va drops as weight drops. Slide the weight and read the limit. Do not make full or abrupt control movements above it.</div><div class="seg" style="margin:10px 0"><button type="button" id="mv" aria-pressed="true">Standard (Va)</button><button type="button" id="mg" aria-pressed="false">G1000 (Vo)</button></div><div id="dial"></div><input id="sl" type="range" min="1634" max="2550" step="1" value="2550" '+ctl+' aria-label="Weight in pounds"><div id="msg" class="fb" role="status" style="margin-top:10px"></div></div>'+
-    '<div class="mut" style="font-size:14px;margin-top:8px">Standard: 89 KIAS at 1,634 lb, 113 at 2,550 lb. G1000 Vo: 98 at 1,917 lb, 113 at 2,550 lb. Interpolate between. AOM Sec 2, p. 7.</div>'+
+    h+='<div class="card"><b>Maneuvering speed</b><div class="mut" style="font-size:14px">Va drops as weight drops. Slide the weight and read the limit. Do not make full or abrupt control movements above it.</div><div class="seg" style="margin:10px 0"><button type="button" id="mv" aria-pressed="true">Standard (Va)</button><button type="button" id="mg" aria-pressed="false">G1000</button></div><div id="dial"></div><input id="sl" type="range" min="1634" max="2550" step="1" value="2550" '+ctl+' aria-label="Weight in pounds"><div id="msg" class="fb" role="status" style="margin-top:10px"></div></div>'+
+    '<div class="mut" style="font-size:14px;margin-top:8px">Standard: 89 KIAS at 1,634 lb, 113 at 2,550 lb. G1000 Va: 98 at 1,917 lb, 113 at 2,550 lb. Interpolate between. AOM Sec 2, p. 7.</div>'+
     chkBox('c2','A standard Archer weighs about 1,800 lb and you hit rough air at 105 KIAS. Which is right?',['105 KIAS is fine because Va is 113 KIAS','Slow below roughly 93 KIAS; Va is lower at light weight','Va only matters above 2,000 lb'],1,'Va at 1,800 lb interpolates to about 93 KIAS (89 at 1,634 to 113 at 2,550). Maneuvering speed decreases at lighter weight.');
   }
   if(st===2){
@@ -222,8 +222,8 @@ function renderLesson(){
     var g=false;
     var upd1=function(){var w=+$('#sl').value;if(g&&w<1917){w=1917;$('#sl').value=w}
       var lo=g?1917:1634,vlo=g?98:89,va=Math.round(vlo+(w-lo)*(113-vlo)/(2550-lo));
-      $('#dial').innerHTML=dialSvg(60,130,[{a:60,b:va,c:CG},{a:va,b:130,c:YE}],va,(g?'Vo':'Va')+' KIAS at '+w+' lb');
-      setMsg(true,(g?'Vo':'Va')+' is about '+va+' KIAS at '+w+' lb. No full or abrupt control movements above it, and do not exceed it in rough air. It is lower at lighter weights.')};
+      $('#dial').innerHTML=dialSvg(60,130,[{a:60,b:va,c:CG},{a:va,b:130,c:YE}],va,'Va'+' KIAS at '+w+' lb');
+      setMsg(true,'Va'+' is about '+va+' KIAS at '+w+' lb. No full or abrupt control movements above it, and do not exceed it in rough air. It is lower at lighter weights.')};
     $('#sl').oninput=upd1;
     $('#mv').onclick=function(){g=false;$('#sl').min=1634;$('#mv').setAttribute('aria-pressed','true');$('#mg').setAttribute('aria-pressed','false');upd1()};
     $('#mg').onclick=function(){g=true;$('#sl').min=1917;$('#mg').setAttribute('aria-pressed','true');$('#mv').setAttribute('aria-pressed','false');upd1()};
