@@ -51,6 +51,17 @@ select{font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(
 .fb.ok{background:var(--okbg);border-color:var(--ok)}.fb.bad{background:var(--badbg);border-color:var(--bad)}
 .fb h3{margin:0 0 4px;font-size:17px}
 .fb .ref{color:var(--mut);font-size:14px;margin-top:8px}
+.tb{margin:12px 0}.tb .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.tb .nm{font-weight:600}.tb .val{font-size:14px;white-space:nowrap}
+.trk{position:relative;height:14px;background:var(--chip);border-radius:7px;margin-top:6px;overflow:hidden}.trk>i{display:block;height:100%;border-radius:7px}
+.trk>u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.35;text-decoration:none}
+.b-weak{color:var(--bad)}.b-ok{color:var(--or2)}.b-strong{color:var(--ok)}.b-none{color:var(--mut)}
+.f-weak{background:var(--bad)}.f-ok{background:var(--or)}.f-strong{background:var(--ok)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}
+.rv{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rv h3{margin:0 0 6px;font-size:17px}.rv ul{margin:6px 0 10px;padding-left:20px}.rv li{margin:3px 0}
+.rv details{margin-top:8px}.rv summary{cursor:pointer;font-weight:600;min-height:32px}
+.mq{margin:10px 0;padding:10px 12px;background:var(--chip);border-radius:10px;font-size:15px}.mq .ans{color:var(--ok);margin-top:4px}.mq .rf{color:var(--mut);font-size:13px;margin-top:4px}
+
 .score{font-size:54px;font-weight:800;line-height:1}
 .pass{color:var(--ok)}.fail{color:var(--bad)}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -132,6 +143,59 @@ function render(){
   if(run&&run.screen==='res')return renderRes();
   renderHome();
 }
+
+// ---- strong and weak areas + what to study ----
+var FAA={
+ p1:['AIM Chapter 2 (airport lighting and visual aids) and Chapter 4 (air traffic control, radio communications)','Pilot\'s Handbook of Aeronautical Knowledge (PHAK): Airport Operations chapter'],
+ p2:['AIM Chapter 7, Section 4 (wake turbulence)','AIM Chapter 8 (vision in flight and see-and-avoid)','14 CFR 91.113 (right-of-way rules)'],
+ p3:['PHAK: Aircraft Systems and Flight Instruments chapters'],
+ p4:['Airplane Flying Handbook: Slow Flight, Stalls, and Spins chapter','AC 61-67 (Stall and Spin Awareness Training)','PHAK: Principles of Flight chapter'],
+ p5:['PHAK: Principles of Flight and Aerodynamics of Flight chapters','PHAK: Aircraft Systems chapter (powerplant)'],
+ p6:['14 CFR Part 61 (certification) and Part 91 (general operating rules)','The reference shown under each missed question below'],
+ p7:['FAA Aeronautical Chart User\'s Guide','PHAK: Navigation chapter'],
+ p8:['AIM Chapter 3 (airspace) and Chapter 4 (air traffic control)','14 CFR 91.126 to 91.135 (airspace operating rules)'],
+ p9:['FAA Aviation Weather Handbook','PHAK: Weather Theory chapter','AIM Chapter 7, Section 1 (meteorology)'],
+ p10:['AC 00-45 (Aviation Weather Services)','PHAK: Aviation Weather Services chapter'],
+ p11:['AIM Chapter 9 (aeronautical charts and related publications)','FAA Chart Supplement and advisory circulars (faa.gov)'],
+ p12:['PHAK: Aircraft Performance and Weight and Balance chapters','The airplane\'s Pilot\'s Operating Handbook'],
+ p13:['PHAK: Aeronautical Decision-Making and Aeromedical Factors chapters','FAA Risk Management Handbook (FAA-H-8083-2)'],
+ p14:['14 CFR 91.103, 91.203, 91.205 and 91.213','14 CFR Part 91, Subpart E (maintenance)','PHAK: Aeronautical Decision-Making chapter'],
+ p15:['NTSB 49 CFR Part 830 (accident and incident reporting)'],
+ i1:['14 CFR 91.167 to 91.193 (IFR operating rules), including 91.171 (VOR check) and 91.175','14 CFR 61.57(c) (instrument currency)'],
+ i2:['AIM (all chapters, especially Chapters 1, 4 and 5)','Instrument Procedures Handbook (FAA-H-8083-16)'],
+ i3:['AIM Chapter 4 (air traffic control) and Chapter 5 (air traffic procedures)','Instrument Flying Handbook: The Air Traffic Control System chapter'],
+ i4:['AIM Chapter 1 (navigation aids)','Instrument Flying Handbook: Navigation Systems chapter','14 CFR 91.171 (VOR equipment check)'],
+ i5:['14 CFR 91.175 (takeoff and landing under IFR)','Instrument Procedures Handbook (FAA-H-8083-16): approach chapter','The legends in the FAA Terminal Procedures Publication'],
+ i6:['AC 00-45 (Aviation Weather Services)','FAA Aviation Weather Handbook'],
+ i7:['Instrument Flying Handbook: Flight Instruments and Attitude Instrument Flying chapters','Instrument Flying Handbook: unusual attitude recovery'],
+ i8:['AIM Chapter 7, Section 1 (thunderstorms, microbursts, wind shear)','AC 00-54 (Pilot Windshear Guide)','FAA Aviation Weather Handbook'],
+ i9:['FAA Risk Management Handbook (FAA-H-8083-2)','Instrument Flying Handbook: Human Factors chapter'],
+ i10:['AC 120-51 (Crew Resource Management Training)','FAA Risk Management Handbook (FAA-H-8083-2)']
+};
+function band(s){if(!s.n||s.n<5)return 'none';return s.pct<70?'weak':(s.pct<90?'ok':'strong')}
+var BL={weak:'Weak',ok:'Okay',strong:'Strong',none:'Not enough answers yet'};
+function areasHtml(cert){
+  var rows=Object.keys(T[cert]).map(function(t){var s=stat(qs(cert,t));return {t:t,s:s,b:band(s)}});
+  var rated=rows.filter(function(r){return r.b!=='none'}).sort(function(a,b){return a.s.pct-b.s.pct});
+  var h='<h2>Your strong and weak areas</h2><div class="card">';
+  if(!rated.length){return h+'<p style="margin:0" class="mut">Answer at least 5 questions in a topic and it will show here. Take a practice test or practice a topic to start.</p></div>'}
+  rated.forEach(function(r){h+='<div class="tb"><div class="top"><span class="nm">'+esc(T[cert][r.t])+'</span><span class="val b-'+r.b+'"><b>'+r.s.pct+'%</b> · '+BL[r.b]+'</span></div><div class="trk" role="img" aria-label="'+esc(T[cert][r.t])+': '+r.s.pct+' percent correct, '+BL[r.b]+'"><i class="f-'+r.b+'" style="width:'+r.s.pct+'%"></i><u style="left:70%"></u><u style="left:90%"></u></div><div class="mut" style="font-size:12px;margin-top:2px">'+r.s.c+' of '+r.s.n+' answers correct</div></div>'});
+  var none=rows.filter(function(r){return r.b==='none'});
+  if(none.length)h+='<div class="mut" style="font-size:14px;margin-top:12px">Not enough answers yet: '+none.map(function(r){return esc(T[cert][r.t])}).join('; ')+'</div>';
+  h+='<div class="legend"><span><b class="b-weak">Weak</b> under 70%</span><span><b class="b-ok">Okay</b> 70 to 89%</span><span><b class="b-strong">Strong</b> 90% and up</span><span>Lines on the bars mark 70% and 90%</span></div></div>';
+  var focus=rated.filter(function(r){return r.b==='weak'}).slice(0,3),head='What to brush up on';
+  if(!focus.length){focus=rated.filter(function(r){return r.b==='ok'}).slice(0,2);head='Closest to 90%: what to review'}
+  h+='<h2>'+head+'</h2>';
+  if(!focus.length){return h+'<div class="card"><p style="margin:0">Every area you have tried is at 90% or higher. Keep practicing the topics you have not started.</p></div>'}
+  focus.forEach(function(r){
+    var miss=qs(cert,r.t).filter(function(q){var x=S.h[q.id];return x&&x.last==='w'});
+    h+='<div class="rv"><h3>'+esc(T[cert][r.t])+' <span class="b-'+r.b+'" style="font-size:14px">'+r.s.pct+'%</span></h3><div class="mut" style="font-size:14px">Read these FAA sections:</div><ul>'+(FAA[r.t]||[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+    if(miss.length){h+='<details><summary>Questions you missed here ('+miss.length+')</summary>';
+      miss.slice(0,6).forEach(function(q){h+='<div class="mq"><div>'+esc(q.q)+(q.f?' <span class="mut">(figure question)</span>':'')+'</div><div class="ans"><b>Correct answer:</b> '+esc(q.a[0])+'</div><div class="rf">Study: '+esc(q.r)+'</div></div>'});
+      if(miss.length>6)h+='<div class="mut" style="font-size:14px">And '+(miss.length-6)+' more. Use Review missed questions below.</div>';
+      h+='</details>'}
+    h+='<div style="margin-top:10px"><button class="btn sec" data-topic="'+r.t+'" type="button">Practice this topic</button></div></div>'});
+  return h}
 function renderHome(){
   var cert=S.cert,all=qs(cert),st=stat(all),mm=missed(cert);
   var h='<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between">'+(who?'<div><b>'+esc(who.name)+'</b><div class="mut" style="font-size:14px">Signed in. Your practice test scores go to your instructors.</div></div><button class="btn sec" id="so" type="button">Sign out</button>':'<div><b>Sign in so your scores count</b><div class="mut" style="font-size:14px">Use your AeroGuard Microsoft account. Practice test scores are sent to your instructors.</div></div><button class="btn" id="si" type="button">Sign in with Microsoft</button>')+'</div>'+(sendNote?'<div class="mut" style="margin-top:8px">'+esc(sendNote)+'</div>':'')+'</div>';
@@ -139,6 +203,7 @@ function renderHome(){
   Object.keys(CERTS).forEach(function(k){h+='<button type="button" data-cert="'+k+'" aria-pressed="'+(k===cert)+'">'+CERTS[k]+'</button>'});
   h+='</div>';
   h+='<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><b>'+all.length+' questions</b><div class="mut" style="font-size:14px">'+st.seen+' seen'+(st.pct!==null?' · '+st.pct+'% correct overall':'')+'</div></div></div><div class="bar'+(st.pct>=70?' g':'')+'"><i style="width:'+(st.total?Math.round(100*st.seen/st.total):0)+'%"></i></div></div>';
+  h+=areasHtml(cert);
   h+='<h2>AeroGuard required practice exam</h2><div class="card"><p style="margin-top:0"><b>You must score 90% or higher on this exam 2 times.</b> Then your instructor can sign you off.</p><ul class="mut" style="margin:8px 0 12px;padding-left:20px"><li>60 questions, picked at random.</li><li>You see your answers only at the end.</li><li>Your score is sent to your instructors by itself.</li><li>Under 90% does not count. Just take it again.</li></ul><button class="btn" id="req" type="button">Take AeroGuard required practice exam</button></div>';
   h+='<h2>Practice test</h2><div class="card"><p style="margin-top:0" class="mut">A mixed test across every topic with no feedback until the end, like the real thing. A score of 70% or higher passes.</p><div class="row"><label for="mockn" class="mut">Questions</label><select id="mockn">';
   var opts=[20,40,60].filter(function(n){return n<=all.length});if(opts.indexOf(all.length)<0&&all.length<60)opts.push(all.length);
