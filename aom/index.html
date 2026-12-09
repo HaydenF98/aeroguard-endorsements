@@ -143,10 +143,140 @@ function render(){
   if(run&&run.screen==='dn')return renderDrillNum();
   if(run&&run.screen==='df')return renderDrillFlow();
   if(run&&run.screen==='dr')return renderDrillRes();
+  if(view.n==='lesson')return renderLesson();
   if(view.n==='learn')return renderLearn(view.t);
   if(view.n==='drills')return renderDrills();
   renderHome();
 }
+// ---- interactive Section 2 lesson ----
+var LSTEPS=['Airspeeds','Maneuvering speed','Weight and CG','Engine gauges','Go or no-go'];
+function dialSvg(min,max,zones,v,lab){
+  var cx=100,cy=100,sw=270,a0=135;
+  function ang(x){return (a0+sw*(Math.min(Math.max(x,min),max)-min)/(max-min))*Math.PI/180}
+  function pt(x,r){var a=ang(x);return [cx+r*Math.cos(a),cy+r*Math.sin(a)]}
+  function arc(a,b,r,col,w){var p=pt(a,r),q=pt(b,r),big=(b-a)/(max-min)*sw>180?1:0;return '<path d="M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' A'+r+' '+r+' 0 '+big+' 1 '+q[0].toFixed(1)+' '+q[1].toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'}
+  var s='<svg viewBox="0 0 200 200" role="img" aria-label="'+esc(lab)+' dial reading '+v+'" style="max-width:260px;width:100%;display:block;margin:0 auto"><circle cx="100" cy="100" r="96" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>';
+  zones.forEach(function(z){s+=arc(z.a,z.b,z.r||80,z.c,z.w||9)});
+  var tip=pt(v,70),bk=pt(v,-10);
+  s+='<line x1="'+bk[0].toFixed(1)+'" y1="'+bk[1].toFixed(1)+'" x2="'+tip[0].toFixed(1)+'" y2="'+tip[1].toFixed(1)+'" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="var(--ink)"/><text x="100" y="150" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">'+v+'</text><text x="100" y="168" text-anchor="middle" font-size="11" fill="var(--mut)">'+esc(lab)+'</text></svg>';
+  return s}
+var CG='#1d7a3c',YE='#e0a100',RD='#b3261e',WH='#9aa0a6';
+function chkBox(id,q,opts,ans,why){
+  var h='<div class="card" style="margin-top:14px"><b>Check yourself</b><p class="q" style="font-size:18px;margin:6px 0 10px">'+esc(q)+'</p><div class="choices" id="'+id+'">';
+  opts.forEach(function(o,i){h+='<button type="button" class="choice" data-i="'+i+'"><span class="k">'+'ABC'[i]+'</span><span>'+esc(o)+'</span></button>'});
+  return h+'</div><div id="'+id+'fb"></div></div>'}
+function wireChk(id,ans,why){
+  var box=$('#'+id);if(!box)return;
+  box.querySelectorAll('.choice').forEach(function(b){b.onclick=function(){
+    var i=+b.getAttribute('data-i');box.querySelectorAll('.choice').forEach(function(x){x.disabled=true;var j=+x.getAttribute('data-i');if(j===ans)x.classList.add('ok');else if(j===i)x.classList.add('bad')});
+    $('#'+id+'fb').innerHTML='<div class="fb '+(i===ans?'ok':'bad')+'"><h3>'+(i===ans?'Correct':'Not quite')+'</h3><div>'+esc(why)+'</div></div>'}})}
+function lessonNav(step){
+  var h='<div class="row" style="margin:10px 0 14px">';
+  LSTEPS.forEach(function(n,i){h+='<button type="button" class="btn '+(i===step?'':'sec')+'" data-st="'+i+'" style="min-height:40px;padding:6px 12px;font-size:14px">'+(i+1)+'. '+n+'</button>'});
+  return h+'</div>'}
+function renderLesson(){
+  var st=view.step||0;
+  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>Section 2: Limitations, interactive</h2><div class="mut">Move the controls and watch what happens. Each step ends with a quick check.</div>'+lessonNav(st);
+  var ctl='style="width:100%;min-height:36px"';
+  if(st===0){
+    h+='<div class="card"><b>Airspeed indicator</b><div class="mut" style="font-size:14px">Drag the airspeed. Set flaps and air conditions to see which limits apply.</div>'+
+    '<div id="dial"></div><input id="sl" type="range" min="30" max="170" value="90" '+ctl+' aria-label="Airspeed KIAS"><div class="row" style="margin-top:8px"><label><input type="checkbox" id="fl"> Flaps extended</label><label><input type="checkbox" id="rg"> Rough air</label></div><div id="msg" class="fb" role="status" style="margin-top:10px"></div></div>'+
+    '<div class="mut" style="font-size:14px;margin-top:8px">Red 154 KIAS (Vne). Yellow 125 to 154 (smooth air only). Green 50 to 125 (Vs1 to Vno). White 45 to 102 (Vso to Vfe). AOM Sec 2, pp. 7-8.</div>'+
+    chkBox('c1','You are cruising at 140 KIAS in smooth air with flaps up. Is that allowed?',['Yes, it is in the yellow arc and the air is smooth','No, anything above 125 KIAS is prohibited','Yes, anywhere below 154 KIAS in any air'],0,'The yellow arc (125 to 154 KIAS) is the caution range, allowed in smooth air only. Above 154 KIAS (Vne) is never allowed.');
+  }
+  if(st===1){
+    h+='<div class="card"><b>Maneuvering speed</b><div class="mut" style="font-size:14px">Va drops as weight drops. Slide the weight and read the limit. Do not make full or abrupt control movements above it.</div><div class="seg" style="margin:10px 0"><button type="button" id="mv" aria-pressed="true">Standard (Va)</button><button type="button" id="mg" aria-pressed="false">G1000 (Vo)</button></div><div id="dial"></div><input id="sl" type="range" min="1634" max="2550" step="1" value="2550" '+ctl+' aria-label="Weight in pounds"><div id="msg" class="fb" role="status" style="margin-top:10px"></div></div>'+
+    '<div class="mut" style="font-size:14px;margin-top:8px">Standard: 89 KIAS at 1,634 lb, 113 at 2,550 lb. G1000 Vo: 98 at 1,917 lb, 113 at 2,550 lb. Interpolate between. AOM Sec 2, p. 7.</div>'+
+    chkBox('c2','A standard Archer weighs about 1,800 lb and you hit rough air at 105 KIAS. Which is right?',['105 KIAS is fine because Va is 113 KIAS','Slow below roughly 93 KIAS; Va is lower at light weight','Va only matters above 2,000 lb'],1,'Va at 1,800 lb interpolates to about 93 KIAS (89 at 1,634 to 113 at 2,550). Maneuvering speed decreases at lighter weight.');
+  }
+  if(st===2){
+    h+='<div class="card"><b>Weight and CG envelope</b><div class="mut" style="font-size:14px">Move weight and CG. The dot turns red outside limits.</div><div class="seg" style="margin:10px 0"><button type="button" id="cn" aria-pressed="true">Normal</button><button type="button" id="cu" aria-pressed="false">Utility</button></div><div id="env"></div><label class="mut" style="font-size:14px">Weight <b id="wv"></b> lb</label><input id="sw" type="range" min="1700" max="2650" step="10" value="2300" '+ctl+'><label class="mut" style="font-size:14px">CG <b id="cv"></b> in</label><input id="sc" type="range" min="80" max="95" step="0.1" value="87" '+ctl+'><div id="msg" class="fb" role="status" style="margin-top:10px"></div></div>'+
+    '<div class="mut" style="font-size:14px;margin-top:8px">Normal: max takeoff 2,550 lb, forward limit 82.0 in to 2,050 lb then straight line to 88.6 in at 2,550 lb, aft 93.0 in. Utility: max takeoff 2,130 lb, 82.0 in to 2,050 lb, 83.0 in at 2,130 lb, aft 93.0 in, no baggage, no aft passengers. AOM Sec 2, p. 5.</div>'+
+    chkBox('c3','At 2,550 lb in the Normal category, what is the forward CG limit?',['82.0 in','88.6 in','93.0 in'],1,'The forward limit moves aft with weight: 82.0 in up to 2,050 lb, then 88.6 in at 2,550 lb. 93.0 in is the aft limit.');
+  }
+  if(st===3){
+    h+='<div class="card"><b>Engine gauges</b><div class="seg" id="gs" style="margin:10px 0;flex-wrap:wrap"></div><div id="dial"></div><input id="sl" type="range" '+ctl+'><div id="msg" class="fb" role="status" style="margin-top:10px"></div></div>'+
+    chkBox('c4','Oil pressure reads 105 psi right after a cold start. What does the marking say?',['Red line exceeded, shut down immediately','Yellow arc: allowed during ground warm-up only, maximum 115 psi','Normal, same as the green arc'],1,'95 to 115 psi is the yellow ground warm-up range. The maximum is 115 psi (red line). Normal operation is 55 to 95 psi. AOM Sec 2, p. 10.');
+  }
+  if(st===4){
+    h+='<div class="card"><b>Go or no-go?</b><div class="mut" style="font-size:14px">Decide each case, then see the limit.</div><div id="sc"></div></div>'}
+  h+='<div class="row" style="margin-top:14px;justify-content:space-between">'+(st>0?'<button class="btn sec" id="pv" type="button">Previous</button>':'<span></span>')+(st<4?'<button class="btn" id="nx" type="button">Next</button>':'<button class="btn" id="pq" type="button">Practice Section 2 questions</button>')+'</div>';
+  app.innerHTML=h;
+  $('#bk').onclick=function(){go('learn','lim')};
+  app.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){view.step=+b.getAttribute('data-st');render();window.scrollTo(0,0)}});
+  var pv=$('#pv');if(pv)pv.onclick=function(){view.step=st-1;render();window.scrollTo(0,0)};var nx=$('#nx');if(nx)nx.onclick=function(){view.step=st+1;render();window.scrollTo(0,0)};var pq=$('#pq');if(pq)pq.onclick=function(){startPractice('lim')};
+  function setMsg(ok,t){var m=$('#msg');m.className='fb '+(ok?'ok':'bad');m.innerHTML='<b>'+(ok?'OK: ':'Limit: ')+'</b>'+esc(t)}
+  if(st===0){
+    var upd=function(){var v=+$('#sl').value,f=$('#fl').checked,r=$('#rg').checked;
+      var z=[{a:50,b:125,c:CG},{a:125,b:154,c:YE},{a:154,b:170,c:RD},{a:45,b:102,c:'#d9dde2',r:68,w:6}];
+      $('#dial').innerHTML=dialSvg(30,170,z,v,'KIAS');
+      if(v>154)setMsg(false,'Above Vne (154 KIAS). Never exceed.');
+      else if(f&&v>102)setMsg(false,'Above Vfe (102 KIAS) with flaps extended. Slow down or retract flaps.');
+      else if(v>125&&r)setMsg(false,'Yellow arc (125 to 154 KIAS) is for smooth air only. Rough air: slow to Va or below.');
+      else if(v>125)setMsg(true,'Yellow arc: caution range, smooth air only.');
+      else if(v<(f?45:50))setMsg(true,(f?'Below Vso (45 KIAS)':'Below Vs1 (50 KIAS)')+': at or below stall speed, not a flying speed.');
+      else setMsg(true,f?'Flap operating range (white arc 45 to 102 KIAS).':'Normal operating range (green arc 50 to 125 KIAS).')};
+    ['sl','fl','rg'].forEach(function(i){$('#'+i).oninput=upd;$('#'+i).onchange=upd});upd();wireChk('c1',0,'The yellow arc (125 to 154 KIAS) is the caution range, allowed in smooth air only. Above 154 KIAS (Vne) is never allowed.')}
+  if(st===1){
+    var g=false;
+    var upd1=function(){var w=+$('#sl').value;if(g&&w<1917){w=1917;$('#sl').value=w}
+      var lo=g?1917:1634,vlo=g?98:89,va=Math.round(vlo+(w-lo)*(113-vlo)/(2550-lo));
+      $('#dial').innerHTML=dialSvg(60,130,[{a:60,b:va,c:CG},{a:va,b:130,c:YE}],va,(g?'Vo':'Va')+' KIAS at '+w+' lb');
+      setMsg(true,(g?'Vo':'Va')+' is about '+va+' KIAS at '+w+' lb. No full or abrupt control movements above it, and do not exceed it in rough air. It is lower at lighter weights.')};
+    $('#sl').oninput=upd1;
+    $('#mv').onclick=function(){g=false;$('#sl').min=1634;$('#mv').setAttribute('aria-pressed','true');$('#mg').setAttribute('aria-pressed','false');upd1()};
+    $('#mg').onclick=function(){g=true;$('#sl').min=1917;$('#mg').setAttribute('aria-pressed','true');$('#mv').setAttribute('aria-pressed','false');upd1()};
+    upd1();wireChk('c2',1,'Va at 1,800 lb interpolates to about 93 KIAS (89 at 1,634 to 113 at 2,550). Maneuvering speed decreases at lighter weight.')}
+  if(st===2){
+    var util=false;
+    function fwd(w){if(util)return w<=2050?82:82+(w-2050)/80;return w<=2050?82:82+6.6*(w-2050)/500}
+    var upd2=function(){var w=+$('#sw').value,c=+$('#sc').value,mx=util?2130:2550,f=fwd(Math.min(w,mx));
+      $('#wv').textContent=w;$('#cv').textContent=c.toFixed(1);
+      var X=function(x){return 30+(x-80)/15*260},Y=function(y){return 200-(y-1700)/950*180};
+      var poly=util?[[82,1700],[82,2050],[83,2130],[93,2130],[93,1700]]:[[82,1700],[82,2050],[88.6,2550],[93,2550],[93,1700]];
+      var ok=w<=mx&&c>=f&&c<=93;
+      $('#env').innerHTML='<svg viewBox="0 0 320 230" role="img" aria-label="CG envelope" style="width:100%;max-width:460px;display:block;margin:0 auto"><polygon points="'+poly.map(function(p){return X(p[0])+','+Y(p[1])}).join(' ')+'" fill="'+CG+'" fill-opacity=".18" stroke="'+CG+'" stroke-width="2"/><text x="30" y="222" font-size="10" fill="var(--mut)">80 in</text><text x="268" y="222" font-size="10" fill="var(--mut)">95 in</text><text x="2" y="24" font-size="10" fill="var(--mut)">2650</text><text x="2" y="196" font-size="10" fill="var(--mut)">1700</text><circle cx="'+X(c)+'" cy="'+Y(w)+'" r="7" fill="'+(ok?CG:RD)+'" stroke="var(--ink)" stroke-width="2"/></svg>';
+      if(w>mx)setMsg(false,'Over the maximum takeoff weight of '+mx.toLocaleString()+' lb for this category.');
+      else if(c<f)setMsg(false,'Forward of the limit. At '+w+' lb the forward limit is '+f.toFixed(1)+' in.');
+      else if(c>93)setMsg(false,'Aft of the 93.0 in limit.');
+      else setMsg(true,'Inside the envelope. Forward limit at '+w+' lb is '+f.toFixed(1)+' in, aft limit 93.0 in.')};
+    $('#sw').oninput=upd2;$('#sc').oninput=upd2;
+    $('#cn').onclick=function(){util=false;$('#cn').setAttribute('aria-pressed','true');$('#cu').setAttribute('aria-pressed','false');upd2()};
+    $('#cu').onclick=function(){util=true;$('#cu').setAttribute('aria-pressed','true');$('#cn').setAttribute('aria-pressed','false');upd2()};
+    upd2();wireChk('c3',1,'The forward limit moves aft with weight: 82.0 in up to 2,050 lb, then 88.6 in at 2,550 lb. 93.0 in is the aft limit.')}
+  if(st===3){
+    var G=[
+     {n:'Oil pressure',u:'psi',min:0,max:130,val:70,step:1,z:[{a:25,b:55,c:YE},{a:55,b:95,c:CG},{a:95,b:115,c:YE},{a:115,b:130,c:RD},{a:0,b:25,c:RD}],f:function(v){return v<25?[false,'Below the 25 psi minimum. Shut the engine down on the ground; in flight treat as an emergency.']:v<55?[true,'Yellow: acceptable at idle only (25 to 55 psi).']:v<=95?[true,'Normal operating range (55 to 95 psi).']:v<=115?[true,'Yellow: ground warm-up only (95 to 115 psi).']:[false,'Above the 115 psi maximum.']}},
+     {n:'Oil temperature',u:'°F',min:50,max:270,val:180,step:1,z:[{a:100,b:245,c:CG},{a:245,b:270,c:RD}],f:function(v){return v<100?[true,'Below the green arc (100 °F minimum). Let the engine warm up before takeoff power.']:v<245?[true,'Normal operating range (100 to 245 °F).']:[false,'At or above the 245 °F red line.']}},
+     {n:'Tachometer',u:'RPM',min:0,max:3000,val:2000,step:50,z:[{a:500,b:2700,c:CG},{a:2700,b:3000,c:RD}],f:function(v){return v<500?[true,'Below the green arc (500 RPM).']:v<2700?[true,'Normal operating range (500 to 2,700 RPM).']:[false,'At or above the 2,700 RPM red line (maximum, takeoff power).']}},
+     {n:'Fuel pressure',u:'psi',min:0,max:10,val:4,step:.1,z:[{a:.5,b:8,c:CG},{a:0,b:.5,c:RD},{a:8,b:10,c:RD}],f:function(v){return v<.5?[false,'Below the 1/2 psi minimum.']:v<=8?[true,'Normal operating range (1/2 to 8 psi).']:[false,'Above the 8 psi maximum.']}},
+     {n:'Vacuum',u:'in Hg',min:3,max:7,val:5,step:.1,z:[{a:4.8,b:5.2,c:CG},{a:3,b:4.8,c:RD},{a:5.2,b:7,c:RD}],f:function(v){return v<4.8?[false,'Below 4.8 in Hg. The VACUUM INOP light comes on.']:v<=5.2?[true,'Normal operating range (4.8 to 5.2 in Hg).']:[false,'Above 5.2 in Hg. Too high can damage the gyros.']}}];
+    var cur=0;
+    var sel=function(){var o=G[cur];$('#gs').innerHTML=G.map(function(x,i){return '<button type="button" data-g="'+i+'" aria-pressed="'+(i===cur)+'" style="min-height:40px;font-size:14px">'+x.n+'</button>'}).join('');
+      $('#gs').querySelectorAll('button').forEach(function(b){b.onclick=function(){cur=+b.getAttribute('data-g');var s=$('#sl');var x=G[cur];s.min=x.min;s.max=x.max;s.step=x.step;s.value=x.val;sel();upd3()}})};
+    var upd3=function(){var o=G[cur],v=+$('#sl').value;$('#dial').innerHTML=dialSvg(o.min,o.max,o.z,v,o.n+' ('+o.u+')');var r=o.f(v);setMsg(r[0],r[1])};
+    var s0=$('#sl');s0.min=G[0].min;s0.max=G[0].max;s0.step=1;s0.value=70;s0.oninput=upd3;sel();upd3();wireChk('c4',1,'95 to 115 psi is the yellow ground warm-up range. The maximum is 115 psi (red line). Normal operation is 55 to 95 psi. AOM Sec 2, p. 10.')}
+  if(st===4){
+    var SC=[
+     ['Climbing at 110 KIAS with flaps at 25°.',false,'Vfe is 102 KIAS. Do not exceed it with flaps extended.'],
+     ['Cruising at 135 KIAS in smooth air, flaps up.',true,'The yellow arc (125 to 154 KIAS) is allowed in smooth air only.'],
+     ['Practicing a spin in the Normal category.',false,'Acrobatic maneuvers, including spins, are prohibited in the Normal category.'],
+     ['Taking off at 2,560 lb in the Normal category.',false,'Maximum takeoff weight is 2,550 lb (maximum ramp weight is 2,558 lb).'],
+     ['Taking off with the air conditioner on.',false,'It must be selected off for normal takeoff climb performance.'],
+     ['Takeoff when the electric fuel pump is inoperative.',false,'The electric fuel pump must be operative for takeoff.'],
+     ['Starting the engine for an eighth attempt right after the seventh.',false,'Starter duty cycle is 10 seconds on, 20 seconds off, and after 7 start attempts wait 30 minutes.'],
+     ['Loading baggage and an aft passenger for Utility category flight.',false,'Utility category allows no baggage and no aft passengers or cargo.'],
+     ['Oil pressure reads 60 psi at cruise.',true,'60 psi is inside the green arc (55 to 95 psi).'],
+     ['Takeoff at ISA +40 °C.',false,'The maximum takeoff and landing temperature is ISA +35 °C (minimum ISA -15 °C).']];
+    SC=shuffle(SC);var i=0,right=0;
+    var show=function(){
+      if(i>=SC.length){$('#sc').innerHTML='<div class="score">'+right+'/'+SC.length+'</div><p class="mut">Nice work. Practice the Section 2 questions next.</p><button class="btn sec" id="again" type="button">Go again</button>';$('#again').onclick=function(){render()};return}
+      var s=SC[i];$('#sc').innerHTML='<div class="mut" style="font-size:14px">Case '+(i+1)+' of '+SC.length+'</div><p class="q">'+esc(s[0])+'</p><div class="row"><button class="btn" id="go" type="button">Go</button><button class="btn sec" id="ng" type="button">No-go</button></div><div id="r"></div>';
+      var ans=function(a){var ok=a===s[1];if(ok)right++;$('#r').innerHTML='<div class="fb '+(ok?'ok':'bad')+'" style="margin-top:12px"><h3>'+(ok?'Correct':'Not quite')+'</h3><div>'+esc(s[2])+'</div></div><div style="margin-top:10px"><button class="btn" id="nc" type="button">'+(i<SC.length-1?'Next case':'See score')+'</button></div>';$('#go').disabled=$('#ng').disabled=true;$('#nc').onclick=function(){i++;show()};$('#nc').focus()};
+      $('#go').onclick=function(){ans(true)};$('#ng').onclick=function(){ans(false)}};
+    show()}
+}
+
 var SEC={lim:'Section 2 (Limitations)',emg:'Sections 3.1 and 3.2 (Emergency procedures)',nrm:'Sections 4.1 and 4.2 (Normal procedures)',perf:'Section 5 (Performance)',wb:'Section 6 (Weight & balance)',sys:'Section 7 (Systems)'};
 function band(s){if(!s.n||s.n<5)return 'none';return s.pct<70?'weak':(s.pct<PASS?'ok':'strong')}
 var BL={weak:'Weak',ok:'Okay',strong:'Strong',none:'Not enough answers yet'};
@@ -212,10 +342,10 @@ function start(mode,list,title){if(!list.length)return;run={mode:mode,title:titl
 function record(q,ok){var h=S.h[q.id]||{n:0,c:0};h.n++;if(ok)h.c++;h.last=ok?'c':'w';S.h[q.id]=h;persist()}
 function renderLearn(t){
   var cs=CARDS.filter(function(c){return c.t===t&&okV(c.v)});
-  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>'+esc(T[t])+'</h2><div class="mut" style="margin-bottom:10px">Study cards for '+esc(VERS[S.ver])+'. Each card lists where to read more in the AOM.</div>';
+  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>'+esc(T[t])+'</h2>'+(t==='lim'?'<div class="card" style="margin-bottom:12px"><b>Interactive lesson</b><div class="mut" style="font-size:14px;margin:2px 0 10px">Dials, sliders and go or no-go cases instead of a list.</div><button class="btn" id="les" type="button">Start the lesson</button></div>':'')+'<div class="mut" style="margin-bottom:10px">Study cards for '+esc(VERS[S.ver])+'. Each card lists where to read more in the AOM.</div>';
   cs.forEach(function(c){h+='<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>'+esc(c.title)+'</b>'+(vtag(c.v)?'<span class="chip">'+vtag(c.v)+'</span>':'')+'</div><ul style="margin:8px 0 6px;padding-left:20px">'+c.pts.map(function(p){return '<li style="margin:4px 0">'+esc(p)+'</li>'}).join('')+'</ul><div class="mut" style="font-size:13px">AOM: '+esc(c.r)+'</div></div>'});
   h+='<div class="row" style="margin-top:14px"><button class="btn" id="pq" type="button">Practice this section</button></div>';
-  app.innerHTML=h;$('#bk').onclick=function(){go('home')};$('#pq').onclick=function(){startPractice(t)}}
+  app.innerHTML=h;$('#bk').onclick=function(){go('home')};$('#pq').onclick=function(){startPractice(t)};var le=$('#les');if(le)le.onclick=function(){go('lesson');view.step=0;render()}}
 function renderQ(){
   var it=run.list[run.i],q=it.q,exam=run.mode==='exam',done=it.ans!==null,L='ABC';
   var h='<div class="meta"><span>'+esc(run.title)+' · Question '+(run.i+1)+' of '+run.list.length+'</span><span><span class="chip">'+esc(T[q.t])+'</span>'+(vtag(q.v)?' <span class="chip">'+vtag(q.v)+'</span>':'')+'</span></div>';
