@@ -282,7 +282,7 @@ function renderLesson(){
 function gDefs(){return '<defs><radialGradient id="kn" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#5a5a5e"/><stop offset="1" stop-color="#1b1b1d"/></radialGradient><linearGradient id="bz" x1="0" x2="1"><stop offset="0" stop-color="#2b2b2d"/><stop offset="1" stop-color="#3a3a3d"/></linearGradient><linearGradient id="bzr" x1="0" x2="1"><stop offset="0" stop-color="#55554f"/><stop offset="1" stop-color="#6a6a63"/></linearGradient><linearGradient id="bt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d8d86"/><stop offset="1" stop-color="#6f6f69"/></linearGradient></defs>'}
 function gKnob(x,y,r,lab,sub,above){var s='<circle cx="'+x+'" cy="'+y+'" r="'+(r+2.5)+'" fill="#141415" stroke="#6b6b6b" stroke-width=".8"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="url(#kn)" stroke="#8a8a8e" stroke-width=".6"/><circle cx="'+(x-r*.25)+'" cy="'+(y-r*.3)+'" r="'+(r*.35)+'" fill="#fff" opacity=".07"/>';
   if(lab)s+='<text x="'+x+'" y="'+(y-r-5)+'" text-anchor="middle" font-size="7.5" font-weight="700" fill="#e8e8e8">'+lab+'</text>';
-  if(sub)s+='<text x="'+x+'" y="'+(y+r+9)+'" text-anchor="middle" font-size="4.6" fill="#d5d5d5">'+sub[0]+'</text>'+(sub[1]?'<text x="'+x+'" y="'+(y+r+14.5)+'" text-anchor="middle" font-size="4.6" fill="#d5d5d5">'+sub[1]+'</text>':'');
+  if(sub&&above)s+='<text x="'+x+'" y="'+(y-r-5)+'" text-anchor="middle" font-size="4.6" fill="#d5d5d5">'+sub[0]+'</text>';else if(sub)s+='<text x="'+x+'" y="'+(y+r+9)+'" text-anchor="middle" font-size="4.6" fill="#d5d5d5">'+sub[0]+'</text>'+(sub[1]?'<text x="'+x+'" y="'+(y+r+14.5)+'" text-anchor="middle" font-size="4.6" fill="#d5d5d5">'+sub[1]+'</text>':'');
   return s}
 function gBtn(x,y,w,h,t,key){return '<rect x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" rx="3" fill="url(#bt)" stroke="#3a3a38" stroke-width=".7"/><text x="'+x+'" y="'+(y+2.4)+'" text-anchor="middle" font-size="6" font-weight="700" fill="#222">'+t+'</text>'}
 function gSmall(x,y,w){return '<rect x="'+(x-w/2)+'" y="'+(y-6)+'" width="'+w+'" height="12" rx="3" fill="url(#bt)" stroke="#3a3a38" stroke-width=".7"/><path d="M'+(x-5)+' '+y+' h10 M'+(x-5)+' '+y+' l3 -2.5 M'+(x-5)+' '+y+' l3 2.5 M'+(x+5)+' '+y+' l-3 -2.5 M'+(x+5)+' '+y+' l-3 2.5" stroke="#222" stroke-width="1" fill="none"/>'}
@@ -319,9 +319,9 @@ function pfdSvg(){
   var sk=['','INSET','','','PFD','CDI','OBS','','XPDR','REFS','NRST','ALERTS'],w=372/12;s+='<rect x="83" y="304" width="372" height="12" fill="#0a0a0a"/>';sk.forEach(function(t,i){s+='<rect x="'+(83+w*i+1)+'" y="304" width="'+(w-2)+'" height="12" fill="#17181a" stroke="#555" stroke-width=".5"/><text x="'+(83+w*(i+.5))+'" y="313" text-anchor="middle" font-size="7.5" fill="#fff">'+t+'</text>'});
   s+=gSoft(93,445,331,12);
   // left bezel
-  s+=gKnob(33,25,10,'',['VOL PUSH ID'])+gSmall(47,45,26)+gKnob(33,78,15,'NAV',['PUSH','1-2'])+gKnob(33,127,15,'HDG',['PUSH','HDG SYNC'])+gKnob(33,318,15,'ALT',null);
+  s+=gKnob(33,25,10,'',['VOL PUSH ID'],1)+gSmall(47,45,26)+gKnob(33,78,15,'NAV',['PUSH','1-2'])+gKnob(33,127,15,'HDG',['PUSH','HDG SYNC'])+gKnob(33,318,15,'ALT',null);
   // right bezel
-  s+=gKnob(502,25,10,'',['VOL PUSH SQ'])+gSmall(486,46,26)+gKnob(502,80,15,'COM',['PUSH','1-2'])+gKnob(499,127,15,'CRS/BARO',['PUSH','CRS CTR'])+gRange(501,190);
+  s+=gKnob(502,25,10,'',['VOL PUSH SQ'],1)+gSmall(486,46,26)+gKnob(502,80,15,'COM',['PUSH','1-2'])+gKnob(499,127,15,'CRS/BARO',['PUSH','CRS CTR'])+gRange(501,190);
   [[489,245,'D→'],[516,245,'MENU'],[489,265,'FPL'],[516,265,'PROC'],[489,285,'CLR'],[516,285,'ENT']].forEach(function(b){s+=gBtn(b[0],b[1],26,16,b[2])});
   s+='<text x="503" y="302" text-anchor="middle" font-size="7.5" font-weight="700" fill="#eee">FMS</text>'+gKnob(499,325,12,'',['PUSH CRSR']);
   return s+'</svg>'}
@@ -339,8 +339,8 @@ function mfdSvg(){
   L.forEach(function(r){s+='<text x="95" y="'+r[2]+'" font-size="7" fill="'+(r[0]==='FUEL CALC'?'#ccc':'#fff')+'">'+r[0]+'</text><text x="168" y="'+r[2]+'" text-anchor="end" font-size="9" fill="#fff">'+r[1]+'</text>'});
   s+='<text x="100" y="262" font-size="6.5" fill="#ccc">FUEL QTY GAL</text><rect x="95" y="268" width="76" height="4" fill="#e0a100"/><rect x="108" y="268" width="38" height="4" fill="#3bbf4d"/><path d="M133 262 l5 7 l-10 0z" fill="#fff"/><text x="92" y="285" font-size="6" fill="#fff">0</text><text x="125" y="285" font-size="6" fill="#fff">16</text><text x="153" y="285" font-size="6" fill="#fff">32</text><text x="100" y="306" font-size="6.5" fill="#ccc">ELECTRICAL</text><text x="98" y="322" font-size="6" fill="#fff">M   BUS   E</text><text x="95" y="334" font-size="8" fill="#fff">28.0</text><text x="111" y="334" font-size="6" fill="#fff">VOLTS</text><text x="150" y="334" font-size="8" fill="#fff">28.0</text><text x="98" y="346" font-size="6" fill="#fff">M   BATT  S</text><text x="95" y="357" font-size="8" fill="#fff">+70</text><text x="111" y="357" font-size="6" fill="#fff">AMPS</text><text x="150" y="357" font-size="8" fill="#fff">+70</text>';
   var sk=['','','','','','','','','','','',''],w=469/12;s+='<rect x="85" y="381" width="469" height="9" fill="#0a0a0a"/><text x="190" y="388" text-anchor="middle" font-size="7" fill="#fff">MAP</text>'+gSoft(95,545,392,12);
-  s+=gKnob(36,25,10,'',['VOL PUSH ID'])+gSmall(56,54,26)+gKnob(40,92,15,'NAV',['PUSH','1-2'])+gKnob(40,168,15,'HDG',['PUSH','HDG SYNC'])+gKnob(36,378,15,'ALT',null);
-  s+=gKnob(598,27,10,'',['VOL PUSH SQ'])+gSmall(581,54,26)+gKnob(594,92,15,'COM',['PUSH','1-2'])+gKnob(593,168,15,'CRS/BARO',['PUSH','CRS CTR'])+gRange(599,238);
+  s+=gKnob(36,25,10,'',['VOL PUSH ID'],1)+gSmall(56,54,26)+gKnob(40,92,15,'NAV',['PUSH','1-2'])+gKnob(40,168,15,'HDG',['PUSH','HDG SYNC'])+gKnob(36,378,15,'ALT',null);
+  s+=gKnob(598,27,10,'',['VOL PUSH SQ'],1)+gSmall(581,54,26)+gKnob(594,92,15,'COM',['PUSH','1-2'])+gKnob(593,168,15,'CRS/BARO',['PUSH','CRS CTR'])+gRange(599,238);
   [[581,289,'D→'],[614,289,'MENU'],[581,315,'FPL'],[614,315,'PROC'],[581,340,'CLR'],[614,340,'ENT']].forEach(function(b){s+=gBtn(b[0],b[1],28,16,b[2])});
   s+='<text x="598" y="362" text-anchor="middle" font-size="7.5" font-weight="700" fill="#eee">FMS</text>'+gKnob(596,386,12,'',['PUSH CRSR']);
   return s+'</svg>'}
