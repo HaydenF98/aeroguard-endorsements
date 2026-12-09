@@ -73,7 +73,7 @@ a{color:var(--or2)}
 <p class="note">Original practice questions written as a study aid, organized by the 14 CFR 61.105 (Private) and 61.65 (Instrument) knowledge areas. They are not actual FAA test questions, and regulations and procedures change, so always verify against current FAA publications and your instructor. Your progress is saved only on this device.</p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
-<script src="questions.js?v=20261208"></script>
+<script src="questions.js?v=20261209"></script>
 <script>
 (function(){
 'use strict';
@@ -139,7 +139,7 @@ function renderHome(){
   Object.keys(CERTS).forEach(function(k){h+='<button type="button" data-cert="'+k+'" aria-pressed="'+(k===cert)+'">'+CERTS[k]+'</button>'});
   h+='</div>';
   h+='<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><b>'+all.length+' questions</b><div class="mut" style="font-size:14px">'+st.seen+' seen'+(st.pct!==null?' · '+st.pct+'% correct overall':'')+'</div></div></div><div class="bar'+(st.pct>=70?' g':'')+'"><i style="width:'+(st.total?Math.round(100*st.seen/st.total):0)+'%"></i></div></div>';
-  h+='<h2>AeroGuard required practice exam</h2><div class="card"><p style="margin-top:0" class="mut">The exam your instructors expect you to complete: 60 questions drawn at random from the full bank, no feedback until the end, and your score is sent to your instructors. Passing is 70%; instructors look for 90% on full tests.</p><button class="btn" id="req" type="button">Take AeroGuard required practice exam</button></div>';
+  h+='<h2>AeroGuard required practice exam</h2><div class="card"><p style="margin-top:0"><b>You must score 90% or higher on this exam 2 times.</b> Then your instructor can sign you off.</p><ul class="mut" style="margin:8px 0 12px;padding-left:20px"><li>60 questions, picked at random.</li><li>You see your answers only at the end.</li><li>Your score is sent to your instructors by itself.</li><li>Under 90% does not count. Just take it again.</li></ul><button class="btn" id="req" type="button">Take AeroGuard required practice exam</button></div>';
   h+='<h2>Practice test</h2><div class="card"><p style="margin-top:0" class="mut">A mixed test across every topic with no feedback until the end, like the real thing. A score of 70% or higher passes.</p><div class="row"><label for="mockn" class="mut">Questions</label><select id="mockn">';
   var opts=[20,40,60].filter(function(n){return n<=all.length});if(opts.indexOf(all.length)<0&&all.length<60)opts.push(all.length);
   opts.forEach(function(n,i){h+='<option value="'+n+'"'+(n===(S.mockn||40)?' selected':'')+'>'+n+'</option>'});
