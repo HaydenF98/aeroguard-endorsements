@@ -195,7 +195,7 @@ function lessonNav(step){
   return h+'</div>'}
 function renderLesson(){
   var st=view.step||0;
-  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>Section 2: Limitations, interactive</h2><div class="mut">Move the controls and watch what happens. Each step ends with a quick check.</div>'+lessonNav(st);
+  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>Section 2: Limitations, interactive</h2><div class="mut">Move the controls and watch what happens. Each step ends with a quick check.</div>'+lessonNav(st)+(st===0?planeHero():'');
   var ctl='style="width:100%;min-height:36px"';
   if(st===0){
     h+='<div class="card"><b>'+(S.ver==='G'?'G1000 airspeed tape':'Airspeed indicator')+'</b><div class="mut" style="font-size:14px">Drag the airspeed. Set flaps and air conditions to see which limits apply.</div>'+
@@ -375,14 +375,17 @@ function airSide(c,w){
   s+='<line x1="'+cgx+'" y1="87" x2="'+cgx+'" y2="'+(106+wl)+'" stroke="var(--bad)" stroke-width="3"/><polygon points="'+cgx+','+(116+wl)+' '+(cgx-6)+','+(104+wl)+' '+(cgx+6)+','+(104+wl)+'" fill="var(--bad)"/><text x="'+(c?cgx+9:cgx-9)+'" y="'+(c?126+wl*.3:112+wl)+'" text-anchor="'+(c?'start':'end')+'" font-size="10" fill="var(--bad)" font-weight="700">Weight</text>';
   s+='<line x1="296" y1="92" x2="296" y2="'+(92+tl*.6)+'" stroke="var(--mut)" stroke-width="3"/><polygon points="296,'+(100+tl*.6)+' 290,'+(88+tl*.6)+' 302,'+(88+tl*.6)+'" fill="#555"/><text x="296" y="128" text-anchor="middle" font-size="9" fill="#555">Tail force</text>';
   return s+'<text x="170" y="160" text-anchor="middle" font-size="9" fill="var(--mut)">Illustration only: arrow sizes are not to scale</text></svg>'}
-function loadSvg(v,fw,cr){
+function planeHero(){return svgOpen(340,110,'AeroGuard Piper Archer side view')+'<rect width="340" height="110" rx="8" fill="#fff"/><image href="'+PLANE_IMG+'" x="12" y="4" width="314" height="102.6"/></svg>'}
+function loadSvg(v,fw,cr){return planeHero()+loadSvg0(v,fw,cr)}
+function wingSvg(ang){return planeHero()+wingSvg0(ang)}
+function loadSvg0(v,fw,cr){
   var A=[[v.ba,v.be,'Empty'],[80.5,v.fr,'Front'],[118.1,v.rr,'Rear'],[142.8,v.bg,'Bag'],[95,fw,'Fuel']];
   function X(a){return 20+(a-76)/(148-76)*280}
   var s=svgOpen(320,150,'Where the weight sits along the airplane and the resulting CG')+'<line x1="14" x2="306" y1="96" y2="96" stroke="var(--mut)" stroke-width="2"/>';
   [80,90,100,110,120,130,140].forEach(function(a){s+='<line x1="'+X(a)+'" x2="'+X(a)+'" y1="96" y2="100" stroke="var(--mut)"/><text x="'+X(a)+'" y="110" text-anchor="middle" font-size="8" fill="var(--mut)">'+a+'</text>'});
   A.forEach(function(a){var h=Math.min(70,a[1]*.04),x=X(a[0]);s+='<rect x="'+(x-8).toFixed(1)+'" y="'+(96-h).toFixed(1)+'" width="16" height="'+h.toFixed(1)+'" fill="var(--or)"/><text x="'+x.toFixed(1)+'" y="'+(92-h).toFixed(1)+'" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--ink)">'+Math.round(a[1])+'</text><text x="'+x.toFixed(1)+'" y="'+(128)+'" text-anchor="middle" font-size="8.5" fill="var(--ink)">'+a[2]+'</text>'});
   var cx=X(cr);return s+'<polygon points="'+cx.toFixed(1)+',98 '+(cx-6).toFixed(1)+',108 '+(cx+6).toFixed(1)+',108" fill="var(--ok)"/><text x="'+cx.toFixed(1)+'" y="144" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ok)">CG '+cr.toFixed(1)+' in</text></svg>'}
-function wingSvg(ang){
+function wingSvg0(ang){
   return svgOpen(320,120,'Wing and flap at '+ang+' degrees')+'<path d="M20 52 Q70 34 190 46 L190 58 L20 58z" fill="var(--chip)" stroke="var(--mut)" stroke-width="1.5"/><g transform="rotate('+ang+' 190 52)"><path d="M190 46 L262 52 L262 58 L190 58z" fill="var(--or)" stroke="var(--or2)" stroke-width="1.5"/></g><circle cx="190" cy="52" r="2.5" fill="var(--ink)"/><text x="160" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Flaps '+ang+'°</text></svg>'}
 function elecSvg(){
   function box(x,y,w,h,t,sub){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6" fill="var(--chip)" stroke="var(--mut)" stroke-width="1.4"/><text x="'+(x+w/2)+'" y="'+(y+18)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">'+t+'</text><text x="'+(x+w/2)+'" y="'+(y+33)+'" text-anchor="middle" font-size="9" fill="var(--mut)">'+sub+'</text>'}
