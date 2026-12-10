@@ -406,6 +406,20 @@ LXT.explore=function(box,s){
     d.innerHTML=(t[3]!==undefined?pitchSvg(t[3]):'')+(s.vis?s.vis(i):'')+'<h3 style="margin:6px 0">'+esc(t[0])+'</h3><ul style="margin:4px 0 0;padding-left:20px">'+t[2].map(function(x){return '<li style="margin:4px 0">'+esc(x)+'</li>'}).join('')+'</ul>'+(s.ref?'<div class="mut" style="font-size:13px;margin-top:6px">AOM: '+esc(s.ref)+'</div>':'')}});
   lxChkWire(s.chk)};
 
+LXT.photo=function(box,s){
+  var pi=s.pi||0,P=s.photos[pi];
+  function draw(sel){
+    var h=lxCard(s.title,s.lead)+'<div class="row" style="margin:10px 0">'+s.photos.map(function(p,i){return '<button type="button" class="btn '+(i===pi?'':'sec')+'" data-ph="'+i+'" style="min-height:40px;padding:6px 12px;font-size:14px">'+esc(p.t)+'</button>'}).join('')+'</div>'
+    +'<div style="position:relative;max-width:420px;margin:0 auto"><img src="img/'+P.f+'.jpg" alt="'+esc(P.alt)+'" style="width:100%;display:block;border-radius:8px">'
+    +P.h.map(function(x,i){return '<button type="button" data-hp="'+i+'" aria-label="'+esc(x[0])+'" style="position:absolute;left:'+x[1]+'%;top:'+x[2]+'%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:'+(i===sel?'var(--or2)':'rgba(20,20,20,.7)')+';color:#fff;font-weight:700;font-size:14px;cursor:pointer;padding:0">'+(i+1)+'</button>'}).join('')+'</div>'
+    +'<div class="fb" role="status" style="margin-top:10px">'+(sel>=0?'<h3 style="margin:4px 0">'+esc(P.h[sel][0])+'</h3><ul style="margin:4px 0 0;padding-left:20px">'+P.h[sel][3].map(function(x){return '<li style="margin:4px 0">'+esc(x)+'</li>'}).join('')+'</ul>':'Tap a numbered dot to see what it is.')+'</div>'
+    +'<div class="mut" style="font-size:12px;margin-top:6px">'+esc(P.cap||'AeroGuard Piper Archer photo.')+'</div></div>'+lxChkHtml(s.chk);
+    box.innerHTML=h;
+    box.querySelectorAll('[data-ph]').forEach(function(b){b.onclick=function(){pi=+b.getAttribute('data-ph');P=s.photos[pi];draw(-1)}});
+    box.querySelectorAll('[data-hp]').forEach(function(b){b.onclick=function(){draw(+b.getAttribute('data-hp'))}});
+    lxChkWire(s.chk)}
+  draw(-1)};
+
 LXT.order=function(box,s){
   var sets=s.sets.map(function(x){return typeof x==='string'?lxFlow(x):x}).filter(function(f){return f&&(!f.v||okV(f.v))});
   var cur=0;
@@ -547,6 +561,23 @@ sys:{intro:'Tap through the airplane, then try the fuel system and test yourself
  {n:'Pitot-static',type:'explore',title:'Vacuum and pitot-static',lead:'Tap a failure.',ref:'Sec 7, pp. 20-21',
   tiles:[['Vacuum below 4.8 in Hg','',['Lights VACUUM INOP and starts the auxiliary pump if installed.','Normal range is 4.8 to 5.2 in Hg.']],['Pitot blocked','',['The ASI freezes and behaves like an altimeter.']],['Static blocked','',['The altimeter freezes and the VSI reads zero.']],['Alternate static','',['Uses cabin air: close the storm window and vents, and turn the heat and defroster on.']]],
   chk:['Which failure freezes the altimeter and zeros the VSI?',['Blocked static source','Blocked pitot tube','Vacuum failure'],0,'A static block freezes the altimeter and the VSI reads zero. A pitot block makes the ASI behave like an altimeter.']},
+ {n:'Cockpit photos',v:'G',type:'photo',title:'Where the controls are',lead:'Photos of an AeroGuard G1000 Archer. Tap the numbers.',
+  photos:[
+   {t:'Overhead: batt, alt, pump',f:'overhead-batt',alt:'Overhead switch panel with BATT MASTR, ALTR and FUEL PUMP',h:[['BATT MASTR switch',38,56,['The battery master switch is on the overhead panel.']],['ALTR switch',50,56,['The alternator switch sits next to the battery master.','ALTERNATOR INOP lights if it is off or the alternator is inoperative.']],['FUEL PUMP switch',64,56,['Electric fuel pump: on for takeoff, landing and tank switching.']]]},
+   {t:'Overhead: pump, mags',f:'overhead-mags',alt:'Overhead switch panel with FUEL PUMP, MAG LEFT and MAG RIGHT',h:[['FUEL PUMP switch',11,52,['Electric fuel pump switch.']],['MAG LEFT switch',39,51,['Left magneto switch.']],['MAG RIGHT switch',59,51,['Right magneto switch.']]]},
+   {t:'Overhead: avionics',f:'overhead-emerg',alt:'Overhead switch panel with EMERG BATT and AVION MASTER',h:[['EMERG BATT switch',16,48,['Labeled OFF, ARM and EMERG BATT.']],['AVION MASTER switch',50,48,['Master switch for the avionics.']]]},
+   {t:'Throttle and mixture',f:'pedestal',alt:'Throttle and mixture levers on the pedestal',h:[['Throttle lever',20,30,['Labeled THROTTLE.']],['Mixture lever',35,30,['Labeled MIXTURE.']]]},
+   {t:'Panel switches',f:'panel-switches',alt:'Pitot heat, fan and dimming knobs on the lower panel',h:[['PITOT HEAT switch',58,40,['If it is off, or on but the heat is inoperative, PITOT HEAT OFF/INOP lights.']],['Cabin FAN switch',72,40,['HIGH, OFF and LOW.']],['Dimming knobs',45,58,['Switch, panel and avionics lighting.']],['DISPLAY BACKUP button',73,19,['The red button on the audio and display panel.']]]}
+  ],
+  chk:['Which switch should be on for takeoff, landing and tank changes?',['FUEL PUMP','AVION MASTER','PITOT HEAT'],0,'Use the electric fuel pump for takeoff, landing and when switching tanks.']},
+ {n:'Walkaround photos',type:'photo',title:'Parts you check on the walkaround',lead:'Tap the numbers.',
+  photos:[
+   {t:'Fuel filler',f:'fuel-filler',alt:'Fuel filler neck on the wing',h:[['Fuel filler neck',62,50,['Each tank holds 25 gal, 24 usable.','Usable fuel to the bottom of the filler tab is 17 gal.']]]},
+   {t:'Fuel drain',f:'fuel-drain',alt:'Checking a fuel sample from a drain under the wing',h:[['Fuel drain',56,46,['Drain the tanks and strainer daily before the first flight.','Check the sample for water and dirt.']]]},
+   {t:'Main wheel brake',f:'main-brake',alt:'Main wheel with disc brake',h:[['Disc brake',46,52,['Hydraulic disc brake on each main wheel.']],['Main gear strut',78,25,['Main strut: 4.50 in.']]]},
+   {t:'Wingtip light',f:'wingtip-light',alt:'Right wingtip navigation light',h:[['Navigation light',70,56,['Green on the right wingtip.']]]}
+  ],
+  chk:['How much fuel is usable per tank?',['24 gal','25 gal','17 gal'],0,'Each tank holds 25 gal with 24 usable. 17 gal is usable to the bottom of the filler tab.']},
  {n:'Scenarios',type:'cases'}
 ]}
 };
