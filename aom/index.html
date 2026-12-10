@@ -12,7 +12,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
-.wrap{max-width:820px;margin:0 auto}
+.wrap{max-width:1100px;margin:0 auto}
 header{display:flex;align-items:center;gap:14px;padding:18px 0 14px;border-bottom:3px solid var(--or);margin-bottom:18px}
 header img{height:46px;border-radius:6px;background:#fff;padding:3px}
 header h1{font-size:21px;line-height:1.2;margin:0}
@@ -712,7 +712,7 @@ var PANELS={
 function renderPanel(){
   var p=view.p||'pfd',m=view.m||'explore',P=PANELS[p];
   var h='<button class="btn sec" id="bk" type="button">Back</button><h2>G1000 panel</h2><div class="mut">Drawn from the AOM pictures and text, not a photo. The moving map and terrain are simulated. Audio panel and standby instrument are not shown.</div><div class="seg" style="margin:10px 0" role="group"><button type="button" data-p="pfd" aria-pressed="'+(p==='pfd')+'">PFD</button><button type="button" data-p="mfd" aria-pressed="'+(p==='mfd')+'">MFD</button></div><div class="seg" style="margin-bottom:12px" role="group"><button type="button" data-m="explore" aria-pressed="'+(m==='explore')+'">Explore</button><button type="button" data-m="quiz" aria-pressed="'+(m==='quiz')+'">Quiz me</button></div>';
-  h+='<div id="pbox" style="position:relative;width:100%;max-width:720px;margin:0 auto;aspect-ratio:'+P.w+'/'+P.h+'">'+(p==='pfd'?pfdSvg():mfdSvg());
+  h+='<div id="pbox" style="position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:'+P.w+'/'+P.h+'">'+(p==='pfd'?pfdSvg():mfdSvg());
   P.s.forEach(function(s,i){h+='<button type="button" class="hs" data-i="'+i+'" aria-label="'+esc(s[1])+'" style="position:absolute;left:'+((s[3]-s[5]/2)/P.w*100).toFixed(2)+'%;top:'+((s[4]-s[6]/2)/P.h*100).toFixed(2)+'%;width:'+(s[5]/P.w*100).toFixed(2)+'%;height:'+(s[6]/P.h*100).toFixed(2)+'%"></button>'});
   h+='</div><div id="pinfo" class="card" style="margin-top:12px" role="status" aria-live="polite"></div><div class="mut" style="font-size:13px;margin-top:6px">AOM: '+esc(P.ref)+'</div>';
   app.innerHTML=h;
