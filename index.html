@@ -55,7 +55,7 @@ canvas{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25);max-width:100%;heig
 <section class="card" aria-label="Slip preview">
 <div id="banner" class="banner in">Choose a class and student.</div>
 <div class="stage"><canvas id="cv" width="10" height="10" aria-label="Endorsement slip preview"></canvas></div>
-<p class="note">Each page holds four copies of the slip at the real logbook size. Open the PDF and print at <b>100% / Actual size</b> (not &ldquo;fit to page&rdquo;), then cut along the dotted lines. The preview is shown enlarged.</p>
+<p class="note">Each page holds four copies of the slip at the real logbook size. Open the PDF and print at <b>100% / Actual size</b> (not &ldquo;fit to page&rdquo;), then cut along the dotted lines (the slips touch, so each cut is a single straight pass). The preview is shown enlarged.</p>
 </section>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -187,7 +187,7 @@ function render(){
  else{b.className='banner ok';b.textContent='FlightReady shows this course complete'+(r.e?' ('+fmtL(r.e)+')':'')+'.'}
  if(!S.ins&&r){b.className='banner wn';b.textContent='Choose the endorsing instructor so your name, certificate number and expiration are filled in. '+b.textContent}
 }
-function sheet(doc,F,v){const W=F.W*72,H=F.H*72,gap=10,gx=(612-2*W-gap)/2,gy=(792-2*H-gap)/2,g=pdfG(doc);for(let a=0;a<2;a++)for(let c=0;c<2;c++)draw(g,F,v,gx+c*(W+gap),gy+a*(H+gap))}
+function sheet(doc,F,v){const W=F.W*72,H=F.H*72,gap=0,gx=(612-2*W-gap)/2,gy=(792-2*H-gap)/2,g=pdfG(doc);for(let a=0;a<2;a++)for(let c=0;c<2;c++)draw(g,F,v,gx+c*(W+gap),gy+a*(H+gap))}
 function safe(s){return s.replace(/[^A-Za-z0-9 ._-]+/g,'').trim().replace(/\s+/g,' ')}
 async function save(name,doc){const msg=$('msg');let okT=false;try{okT=!!(WR&&REC&&await token(false,MS.scopesW))}catch(e){}
  if(!okT){setLoaded(false);msg.textContent='NOT SAVED. '+OFFMSG;return}
@@ -202,7 +202,7 @@ async function save(name,doc){const msg=$('msg');let okT=false;try{okT=!!(WR&&RE
 function mkdoc(){return new window.jspdf.jsPDF({unit:'pt',format:'letter'})}
 $('pdf1').onclick=()=>{if(!S.row)return;const F=FORMS[$('frm').value],doc=mkdoc();sheet(doc,F,vals(S.row));save($('frm').value+' Endorsement - '+safe(S.row.n)+'.pdf',doc)};
 $('pdfc').onclick=()=>{const t=$('frm').value;const rs=rowsFor(S.cls).filter(([r])=>r.f===t&&(!$('onlyc').checked||r.x));if(!rs.length){$('msg').textContent='No '+t+' students in this class'+($('onlyc').checked?' with a completed course':'')+'.';return}
- const F=FORMS[t],doc=mkdoc(),W=F.W*72,H=F.H*72,gap=10,gx=(612-2*W-gap)/2,gy=(792-2*H-gap)/2,g=pdfG(doc);
+ const F=FORMS[t],doc=mkdoc(),W=F.W*72,H=F.H*72,gap=0,gx=(612-2*W-gap)/2,gy=(792-2*H-gap)/2,g=pdfG(doc);
  rs.forEach(([r],k)=>{const q=k%4;if(k&&q===0)doc.addPage();const v=vals(r);v.start=r.s;v.end=r.e;draw(g,F,v,gx+(q%2)*(W+gap),gy+Math.floor(q/2)*(H+gap))});
  save(t+' Endorsements - '+safe(S.cls)+' ('+rs.length+' students).pdf',doc)};
 function pdfcLabel(){$('pdfc').textContent='Save the whole class ('+$('frm').value+' only) (PDF)'}
