@@ -394,6 +394,14 @@ function chimeSvg(){
   var rows=[['Master Warning',3,'repeating','var(--bad)'],['Master Caution',2,'','var(--or2)'],['Advisory',1,'','var(--mut)']],s=svgOpen(320,120,'Chime patterns');
   rows.forEach(function(r,i){var y=14+i*36;s+='<text x="8" y="'+(y+14)+'" font-size="11" font-weight="700" fill="var(--ink)">'+r[0]+'</text>';for(var k=0;k<r[1];k++)s+='<rect x="'+(150+k*26)+'" y="'+y+'" width="16" height="22" rx="3" fill="'+r[3]+'"/>';if(r[2])s+='<text x="'+(150+r[1]*26+2)+'" y="'+(y+15)+'" font-size="10" fill="var(--mut)">repeats</text>'});
   return s+'</svg>'}
+var CASM={w:[['ALTR FAIL','Alternator failure'],['L FUEL QTY','Left fuel quantity in warning range'],['R FUEL QTY','Right fuel quantity in warning range'],['START ENGD','Starter motor energized when engine is running']],c:[['AC DOOR OPEN','Air conditioning condenser door is open (optional)'],['L FUEL QTY','Left fuel quantity in caution range'],['R FUEL QTY','Right fuel quantity in caution range'],['PITOT HEAT FAIL','Pitot heat failure'],['PITOT HEAT OFF','Pitot heat selected OFF']],a:[['AC DOOR OPEN','Air conditioning condenser door is open (optional)'],['AV FAN FAIL','Avionics cooling fan is inoperative'],['EMERG BAT ON','Emergency power in use'],['FUEL IMBAL','Fuel imbalance (left vs. right tank quantity)'],['MAINT MODE','Maintenance Mode has been activated'],['MFD FAN FAIL','MFD display fan is inoperative'],['PFD FAN FAIL','PFD1 display fan is inoperative']]};
+function casSvg(lv,hi){
+  var rows=CASM[lv],H=34+rows.length*24,nm={w:'Warning',c:'Caution',a:'Advisory'}[lv];
+  var tx={w:'#ff4d4d',c:'#ffc400',a:'#ffffff'}[lv],bg={w:'#d71f1f',c:'#f5b700',a:'#ffffff'}[lv],ink={w:'#ffffff',c:'#111',a:'#111'}[lv];
+  var s=svgOpen(320,H,'G1000 CAS window, '+nm+' messages')+'<rect width="320" height="'+H+'" rx="8" fill="#0d0f12"/><text x="14" y="20" font-size="11" font-weight="700" fill="#9aa3ad">CAS WINDOW: '+nm.toUpperCase()+'</text>';
+  rows.forEach(function(r,i){var y=30+i*24,on=i===hi;
+    s+=(on?'<rect x="10" y="'+y+'" width="150" height="20" fill="'+bg+'"/>':'')+'<text x="16" y="'+(y+14)+'" font-size="13" font-weight="700" font-family="monospace" fill="'+(on?ink:tx)+'">'+r[0]+'</text>'+(on?'<text x="168" y="'+(y+14)+'" font-size="11" fill="#c8ced6">'+esc(r[1].length>36?r[1].slice(0,34)+'…':r[1])+'</text>':'')});
+  return s+'</svg>'}
 function lxCard(t,lead){return '<div class="card"><b>'+esc(t)+'</b>'+(lead?'<div class="mut" style="font-size:14px;margin-top:2px">'+esc(lead)+'</div>':'')}
 
 LXT.explore=function(box,s){
@@ -481,9 +489,12 @@ emg:{intro:'Practice the checklists until the order is automatic. Tap the action
  {n:'Electrical numbers',v:'S',type:'explore',title:'Alternator and overload',lead:'Tap a topic.',ref:'Sec 3.1, p. 7',vis:function(i){return i===0?dialSvg(0,70,[{a:0,b:70,c:CG}],0,'Ammeter reads zero'):i===1?dialSvg(0,70,[{a:0,b:70,c:CG}],55,'Example: known load 30 A, now 55 A'):''},
   tiles:[['Alternator failure','Zero on the ammeter',['Alternator off, check or reset the breaker, alternator on.','If the ALT light stays on: alternator off, reduce electrical load, land as soon as practical.']],['Electrical overload','More than 20 amps',['An overload is more than 20 amps above the known load.']],['Low battery','Should recover',['A low battery should decrease toward normal within 5 minutes.']]],
   chk:['What counts as an electrical overload?',['More than 20 amps above the known load','Any reading above 70 amps','Any use of the landing light'],0,'The AOM defines overload as more than 20 amps above the known load.']},
- {n:'G1000 alerts',v:'G',type:'explore',title:'Alerts and backup power',lead:'Tap a topic.',ref:'Sec 3.2; Sec 7, pp. 16, 28-30',
+ {n:'G1000 alerts',v:'G',type:'explore',title:'Alerts and backup power',lead:'Tap a topic.',ref:'Sec 3.2; Sec 7, pp. 16, 28-30',vis:function(i){return i===0?casSvg('c',3):''},
   tiles:[['CAS colors','Replaces the annunciator panel',['Warnings are red; cautions are amber.','The Crew Alerting System (CAS) takes the place of the annunciator panel.']],['Emergency battery','At least 30 minutes',['Powers the emergency bus: standby instruments, PFD (NAV/COM 1) and the audio panel.','Lasts at least 30 minutes.']],['Display failure','DISPLAY BACKUP',['If the MFD or PFD fails, press the red DISPLAY BACKUP button on the audio panel for reversionary mode.']]],
   chk:['A G1000 display fails. What do you press?',['The red DISPLAY BACKUP button on the audio panel','The FMS knob','The ALT knob'],0,'DISPLAY BACKUP on the audio panel puts the remaining display in reversionary mode.']},
+ {n:'Alerts to checklists',v:'G',type:'explore',title:'CAS messages in an emergency',lead:'Tap a message. Then run the matching AOM checklist.',ref:'Garmin G1000 NXi Pilot\u2019s Guide for the Archer, App. A',vis:function(i){return [casSvg('w',0),casSvg('w',3),casSvg('w',1),casSvg('c',3),casSvg('a',2),casSvg('a',3),casSvg('a',1)][i]},
+  tiles:[['ALTR FAIL','Warning',['Alternator failure.','Run the AOM alternator failure checklist.']],['START ENGD','Warning',['The starter motor is energized when the engine is running.','Run the AOM checklist for this message.']],['L / R FUEL QTY','Warning or caution',['Fuel quantity in the warning range (red) or caution range (amber), left or right.','Check fuel on both sides and run the AOM checklist.']],['PITOT HEAT FAIL / OFF','Caution',['PITOT HEAT FAIL: the pitot heat has failed.','PITOT HEAT OFF: the pitot heat is selected off.']],['EMERG BAT ON','Advisory',['Emergency power is in use.','The emergency battery lasts at least 30 minutes.']],['FUEL IMBAL','Advisory',['Left and right tank quantities differ.','Check the fuel selector and the AOM fuel procedures.']],['Fan failures','Advisory',['AV FAN FAIL: avionics cooling fan inoperative.','MFD FAN FAIL and PFD FAN FAIL: that display fan is inoperative.']]],
+  chk:['EMERG BAT ON is which kind of alert?',['Advisory, white','Warning, red','Caution, amber'],0,'EMERG BAT ON is a white advisory: emergency power is in use.']},
  {n:'Scenarios',type:'cases',n6:6}
 ]},
 nrm:{intro:'Pitch and power, flows, takeoffs, descent planning and landings. Tap, slide and order.',steps:[
@@ -578,6 +589,9 @@ sys:{intro:'Tap through the airplane, then try the fuel system and test yourself
    {t:'Wingtip light',f:'wingtip-light',alt:'Right wingtip navigation light',h:[['Navigation light',70,56,['Green on the right wingtip.']]]}
   ],
   chk:['How much fuel is usable per tank?',['24 gal','25 gal','17 gal'],0,'Each tank holds 25 gal with 24 usable. 17 gal is usable to the bottom of the filler tab.']},
+ {n:'CAS messages',v:'G',type:'explore',title:'Archer CAS messages',lead:'Tap a level. Red is a warning, amber a caution, white an advisory.',ref:'Garmin G1000 NXi Pilot\u2019s Guide for the Archer, App. A',vis:function(i){return i<3?casSvg(['w','c','a'][i],-1):chimeSvg()},
+  tiles:[['Warnings','Red',CASM.w.map(function(m){return m[0]+': '+m[1]}).concat(['A new warning flashes with the Warning softkey and a repeating triple chime.'])],['Cautions','Amber',CASM.c.map(function(m){return m[0]+': '+m[1]}).concat(['A new caution is black on amber with a double chime.'])],['Advisories','White',CASM.a.map(function(m){return m[0]+': '+m[1]}).concat(['A new advisory is black on white and may have a single chime.'])],['Acknowledging','Softkeys',['Press the flashing Warning, Caution or Advisory softkey to acknowledge.','Acknowledged messages stay until the cause is corrected.','Warnings stay at the top of the CAS window.']]],
+  chk:['Which message means the starter is still energized with the engine running?',['START ENGD','ALTR FAIL','EMERG BAT ON'],0,'START ENGD is a warning: the starter motor is energized when the engine is running.']},
  {n:'Scenarios',type:'cases'}
 ]}
 };
