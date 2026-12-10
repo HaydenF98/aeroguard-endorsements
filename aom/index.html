@@ -347,19 +347,25 @@ function planSvg(cd,cr,dd){
   [[cd,'Climb','var(--ok)'],[cr,'Cruise','var(--or)'],[dd,'Descent','var(--or2)']].forEach(function(p){var w=Math.max(4,p[0]/t*W);s+='<rect x="'+x.toFixed(1)+'" y="22" width="'+w.toFixed(1)+'" height="26" fill="'+p[2]+'"/>'+(w>34?'<text x="'+(x+w/2).toFixed(1)+'" y="39" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">'+Math.round(p[0])+' nm</text>':'')+'<text x="'+(x+w/2).toFixed(1)+'" y="66" text-anchor="middle" font-size="10" fill="var(--ink)">'+p[1]+(w>34?'':' '+Math.round(p[0]))+'</text>';x+=w});
   return s+'<text x="160" y="14" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">Total '+Math.round(t)+' nm</text></svg>'}
 function planeSide(){
-  return '<defs><linearGradient id="fusg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef1f4"/><stop offset="1" stop-color="#c9ced6"/></linearGradient><linearGradient id="glsg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6fa"/><stop offset="1" stop-color="#6f9fd0"/></linearGradient></defs>'+
+  var F='M28 82 C28 74 32 70 42 69 L74 66 L98 51 C103 46 110 44 120 43 L176 42 C196 42 208 47 224 55 L312 66 L310 72 L226 92 C210 98 190 100 170 100 L70 100 C50 100 34 94 28 82 Z';
+  var W='<path d="M92 93 L206 89 L214 100 L102 106 Z" fill="#d9dde3" stroke="#555" stroke-width="1.3" stroke-linejoin="round"/><path d="M104 101 L208 96 L214 100" fill="none" stroke="#8d939c" stroke-width="1"/><path d="M168 93 L172 104" stroke="#8d939c" stroke-width="1"/>';
+  var gl='fill="url(#glsg)" stroke="#444" stroke-width="1.1" stroke-linejoin="round"';
+  return '<defs><linearGradient id="fusg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f0f2f5"/><stop offset="1" stop-color="#cdd2d9"/></linearGradient><linearGradient id="glsg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6fa"/><stop offset="1" stop-color="#5f8fc4"/></linearGradient><linearGradient id="drk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5058"/><stop offset="1" stop-color="#262a30"/></linearGradient><clipPath id="fusc"><path d="'+F+'"/></clipPath></defs>'+
   '<line x1="8" x2="332" y1="132" y2="132" stroke="var(--line)" stroke-width="1.5"/>'+
-  '<path d="M252 62 C262 42 280 24 296 17 L314 17 L309 68 Z" fill="url(#fusg)" stroke="#555" stroke-width="1.3" stroke-linejoin="round"/><path d="M300 22 L303 66" stroke="#9aa0a8" stroke-width="1"/><path d="M296 17 L314 17 L313 27 L298 27 Z" fill="var(--or)"/>'+
-  '<path d="M266 74 L319 67 L326 71 L271 82 Z" fill="url(#fusg)" stroke="#555" stroke-width="1.2" stroke-linejoin="round"/>'+
-  '<path d="M28 80 C28 71 33 67 44 66 L70 63 L78 61 L118 44 C128 41 142 40 162 40 L182 41 C200 44 210 52 232 58 C262 63 290 66 309 69 L311 73 C290 81 260 91 220 97 L122 101 C92 102 62 101 42 95 C32 91 28 87 28 80 Z" fill="url(#fusg)" stroke="#555" stroke-width="1.5" stroke-linejoin="round"/>'+
-  '<path d="M92 93 L206 88 L214 100 L102 106 Z" fill="#d9dde3" stroke="#555" stroke-width="1.3" stroke-linejoin="round"/><path d="M104 101 L208 95" stroke="#9aa0a8" stroke-width=".9"/><path d="M92 93 L102 106" stroke="#555" stroke-width="1.3"/>'+
-  '<path d="M80 60 L117 46 L139 45 L139 62 L88 62 Z" fill="url(#glsg)" stroke="#555" stroke-width="1.1" stroke-linejoin="round"/><path d="M143 45 L181 45 C193 47 201 53 209 58 L209 62 L143 62 Z" fill="url(#glsg)" stroke="#555" stroke-width="1.1" stroke-linejoin="round"/><path d="M96 56 L114 49" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>'+
-  '<path d="M141 62 V93 H204" fill="none" stroke="#9aa0a8" stroke-width="1"/><rect x="146" y="76" width="8" height="2.5" rx="1" fill="#777"/><path d="M62 66 C58 78 58 88 62 98" fill="none" stroke="#b5bac2" stroke-width="1"/>'+
-  '<path d="M36 83 C120 80 220 78 308 72" stroke="var(--or)" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M36 88 C120 85 220 83 306 77" stroke="#333" stroke-width="1.2" fill="none" opacity=".7"/>'+
-  '<path d="M17 80 C18 73 23 69 31 68 L31 92 C23 90 18 87 17 80 Z" fill="#c8ccd2" stroke="#555" stroke-width="1.2"/><path d="M22 40 C27 80 27 82 22 122 C17 82 17 80 22 40 Z" fill="#1b1b1b" opacity=".5"/>'+
-  '<path d="M60 100 L58 115" stroke="#555" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="58" cy="123" rx="11" ry="8.5" fill="url(#fusg)" stroke="#555" stroke-width="1"/><circle cx="58" cy="124" r="6.5" fill="#222"/><circle cx="58" cy="124" r="2.2" fill="#bbb"/>'+
-  '<path d="M180 102 L182 113" stroke="#555" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="186" cy="122" rx="15" ry="10" fill="url(#fusg)" stroke="#555" stroke-width="1"/><circle cx="187" cy="124" r="7.5" fill="#222"/><circle cx="187" cy="124" r="2.4" fill="#bbb"/>'+
-  '<path d="M196 41 L194 33" stroke="#555" stroke-width="1.4" stroke-linecap="round"/>'}
+  '<path d="M248 64 C258 46 270 30 282 21 L304 21 L306 68 Z" fill="url(#drk)" stroke="#333" stroke-width="1.3" stroke-linejoin="round"/>'+
+  '<path d="M262 32 L276 56 M270 28 L286 56 M279 25 L296 54" stroke="var(--or)" stroke-width="3" stroke-linecap="round" fill="none"/>'+
+  '<path d="M268 74 L320 67 L327 71 L275 83 Z" fill="url(#drk)" stroke="#333" stroke-width="1.2" stroke-linejoin="round"/>'+
+  '<path d="'+F+'" fill="url(#fusg)"/>'+
+  '<g clip-path="url(#fusc)"><path d="M262 38 L340 38 L340 112 L194 112 Z" fill="url(#drk)"/><path d="M14 80 C40 81 62 83 80 84 L96 112 L14 112 Z" fill="url(#drk)"/></g>'+
+  '<path d="'+F+'" fill="none" stroke="#444" stroke-width="1.5" stroke-linejoin="round"/>'+
+  '<path d="M32 77 C70 76 110 77 150 78 L196 79" stroke="var(--or)" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+  W+
+  '<path d="M78 65 L99 52 C103 48 108 46 111 46 L111 65 Z" '+gl+'/><path d="M115 46 L153 46 L153 65 L115 65 Z" '+gl+'/><path d="M158 47 L186 47 L186 62 L158 62 Z" '+gl+'/><path d="M191 48 L208 53 L208 62 L191 62 Z" '+gl+'/><path d="M84 62 L98 54" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>'+
+  '<path d="M153 65 V92" stroke="#9aa0a8" stroke-width="1"/><rect x="146" y="76" width="6" height="2.4" rx="1" fill="#666"/><path d="M114 65 V92" stroke="#9aa0a8" stroke-width="1"/>'+
+  '<path d="M214 62 L218 56" stroke="#888" stroke-width="1"/><path d="M196 42 L192 31" stroke="#555" stroke-width="1.4" stroke-linecap="round"/>'+
+  '<path d="M17 80 C18 73 23 70 31 69 L31 91 C23 90 18 87 17 80 Z" fill="#c8ccd2" stroke="#555" stroke-width="1.2"/><path d="M22 40 C27 80 27 82 22 122 C17 82 17 80 22 40 Z" fill="#1b1b1b" opacity=".5"/>'+
+  '<path d="M64 98 L60 114" stroke="#555" stroke-width="3.2" stroke-linecap="round"/><path d="M62 104 L70 108" stroke="#777" stroke-width="1.6"/><circle cx="58" cy="122" r="10" fill="#222"/><circle cx="58" cy="122" r="4.5" fill="#bbb"/>'+
+  '<path d="M184 102 L188 112" stroke="#666" stroke-width="5" stroke-linecap="round"/><circle cx="190" cy="120" r="12" fill="#222"/><circle cx="190" cy="120" r="5.5" fill="#bbb"/>'}
 function airSide(c,w){
   var cgx=c?150:124,wl=w?10:2,tl=c?20:8;
   var s=svgOpen(340,176,'Forces on the airplane with the CG forward or aft')+planeSide();
