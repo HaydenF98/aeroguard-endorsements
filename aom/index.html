@@ -145,6 +145,7 @@ function render(){
   if(run&&run.screen==='dr')return renderDrillRes();
   if(view.n==='panel')return renderPanel();
   if(view.n==='lesson')return renderLesson();
+  if(view.n==='lessonx')return renderLessonX();
   if(view.n==='learn')return renderLearn(view.t);
   if(view.n==='drills')return renderDrills();
   renderHome();
@@ -295,6 +296,192 @@ function renderLesson(){
     show()}
 }
 
+// ---- interactive lessons for Sections 3 to 7 ----
+var LXT={};
+function lxFlow(id){for(var i=0;i<FLOW.length;i++)if(FLOW[i].id===id)return FLOW[i];return null}
+function lxChkHtml(c){return c?chkBox('lxc',c[0],c[1],c[2],c[3]):''}
+function lxChkWire(c){if(c)wireChk('lxc',c[2],c[3])}
+function lxTile(label,sub){return '<button type="button" class="btn sec lxt" style="min-height:44px;text-align:left;padding:8px 12px"><b>'+esc(label)+'</b>'+(sub?'<div class="mut" style="font-size:13px;font-weight:400">'+esc(sub)+'</div>':'')+'</button>'}
+function pitchSvg(p){
+  var cy=60+p*4;
+  return '<svg viewBox="0 0 160 120" role="img" aria-label="Pitch attitude '+(p>0?'+':'')+p+' degrees" style="max-width:200px;width:100%;display:block;margin:0 auto;border-radius:8px"><clipPath id="pc"><rect width="160" height="120" rx="8"/></clipPath><g clip-path="url(#pc)"><rect width="160" height="120" fill="#3f70c0"/><rect y="'+cy+'" width="160" height="140" fill="#6a4727"/><line x1="0" x2="160" y1="'+cy+'" y2="'+cy+'" stroke="#fff" stroke-width="1.5"/></g><path d="M50 62 h20 l-4 -4 M110 62 h-20 l4 -4" stroke="#ffd400" stroke-width="3" fill="none"/><path d="M60 64 l20 -9 l20 9" stroke="#ffd400" stroke-width="3" fill="none"/><text x="80" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">'+(p>0?'+':'')+p+'°</text></svg>'}
+function envSvg(pts){
+  var x0=36,x1=300,y0=10,y1=190,cmin=80,cmax=95,wmin=1600,wmax=2650;
+  function X(c){return x0+(c-cmin)/(cmax-cmin)*(x1-x0)}function Y(w){return y1-(w-wmin)/(wmax-wmin)*(y1-y0)}
+  var poly=[[82,1600],[82,2050],[88.6,2550],[93,2550],[93,1600]].map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ');
+  var s='<svg viewBox="0 0 320 220" role="img" aria-label="Weight and CG envelope" style="max-width:420px;width:100%;display:block;margin:0 auto" font-family="Arial,sans-serif"><rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" fill="none" stroke="var(--line)"/><polygon points="'+poly+'" fill="#1d7a3c" fill-opacity=".18" stroke="#1d7a3c" stroke-width="1.5"/>';
+  [1700,1900,2100,2300,2500].forEach(function(w){s+='<text x="'+(x0-4)+'" y="'+(Y(w)+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--mut)">'+w+'</text><line x1="'+x0+'" x2="'+x1+'" y1="'+Y(w).toFixed(1)+'" y2="'+Y(w).toFixed(1)+'" stroke="var(--line)" stroke-dasharray="2 3"/>'});
+  [82,85,88,91,94].forEach(function(c){s+='<text x="'+X(c).toFixed(1)+'" y="'+(y1+13)+'" text-anchor="middle" font-size="9" fill="var(--mut)">'+c+'</text>'});
+  s+='<text x="'+((x0+x1)/2)+'" y="214" text-anchor="middle" font-size="9" fill="var(--mut)">CG (in aft of datum)</text>';
+  pts.forEach(function(p){var inb=p.w<=p.max&&p.c>=(p.w<=2050?82:82+(p.w-2050)*6.6/500)&&p.c<=93;s+='<circle cx="'+X(p.c).toFixed(1)+'" cy="'+Y(p.w).toFixed(1)+'" r="5" fill="'+(inb?'#1d7a3c':'#b3261e')+'" stroke="#fff" stroke-width="1.5"/><text x="'+(X(p.c)+8).toFixed(1)+'" y="'+(Y(p.w)+3).toFixed(1)+'" font-size="9" font-weight="700" fill="var(--ink)">'+p.l+'</text>'});
+  return s+'</svg>'}
+function lxCard(t,lead){return '<div class="card"><b>'+esc(t)+'</b>'+(lead?'<div class="mut" style="font-size:14px;margin-top:2px">'+esc(lead)+'</div>':'')}
+
+LXT.explore=function(box,s){
+  var h=lxCard(s.title,s.lead)+'<div id="tl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0">'+s.tiles.map(function(t){return lxTile(t[0],t[1])}).join('')+'</div><div id="dt" class="fb" role="status" style="display:none"></div></div>'+lxChkHtml(s.chk);
+  box.innerHTML=h;
+  var btns=box.querySelectorAll('.lxt');
+  btns.forEach(function(b,i){b.onclick=function(){
+    btns.forEach(function(x){x.classList.add('sec')});b.classList.remove('sec');
+    var t=s.tiles[i],d=$('#dt');d.style.display='block';d.className='fb';
+    d.innerHTML=(t[3]!==undefined?pitchSvg(t[3]):'')+'<h3 style="margin:6px 0">'+esc(t[0])+'</h3><ul style="margin:4px 0 0;padding-left:20px">'+t[2].map(function(x){return '<li style="margin:4px 0">'+esc(x)+'</li>'}).join('')+'</ul>'+(s.ref?'<div class="mut" style="font-size:13px;margin-top:6px">AOM: '+esc(s.ref)+'</div>':'')}});
+  lxChkWire(s.chk)};
+
+LXT.order=function(box,s){
+  var sets=s.sets.map(function(x){return typeof x==='string'?lxFlow(x):x}).filter(function(f){return f&&(!f.v||okV(f.v))});
+  var cur=0;
+  function show(){
+    var f=sets[cur],done=[],mist=0,items=shuffle(f.s.map(function(t,i){return {t:t,i:i}}));
+    var sel=sets.length>1?'<label class="mut" style="font-size:14px">Choose one<select id="ps" style="width:100%;min-height:44px;margin:4px 0 10px;font-size:16px">'+sets.map(function(x,i){return '<option value="'+i+'"'+(i===cur?' selected':'')+'>'+esc(x.p)+'</option>'}).join('')+'</select></label>':'';
+    box.innerHTML=lxCard(f.p,'Situation: '+f.g+'. Tap the actions in the order you do them.')+sel+'<ol id="dn" style="padding-left:22px;margin:8px 0"></ol><div id="pool" style="display:grid;gap:8px"></div><div id="of"></div></div>'+lxChkHtml(s.chk);
+    if(sets.length>1)$('#ps').onchange=function(){cur=+this.value;show()};
+    function draw(){
+      $('#dn').innerHTML=done.map(function(i){return '<li style="margin:4px 0"><b>'+esc(f.s[i])+'</b></li>'}).join('');
+      $('#pool').innerHTML=items.map(function(it,k){return '<button type="button" class="btn sec" data-k="'+k+'" style="text-align:left;min-height:44px">'+esc(it.t)+'</button>'}).join('');
+      $('#pool').querySelectorAll('button').forEach(function(b){b.onclick=function(){
+        var it=items[+b.getAttribute('data-k')];
+        if(it.i===done.length){done.push(it.i);items=items.filter(function(x){return x!==it});$('#of').innerHTML='';draw();
+          if(!items.length)$('#of').innerHTML='<div class="fb ok" style="margin-top:10px"><h3>Complete</h3><div>'+(mist?mist+' wrong tap'+(mist>1?'s':'')+'. Try it again from memory.':'No wrong taps. Now say it out loud from memory.')+'</div><div class="mut" style="font-size:13px;margin-top:4px">AOM: '+esc(f.r||s.ref||'')+'</div><button class="btn" id="rs" type="button" style="margin-top:8px">Do it again</button></div>',$('#rs').onclick=show}
+        else{mist++;$('#of').innerHTML='<div class="fb bad" style="margin-top:10px"><b>Not yet.</b> Something comes before that. Step '+(done.length+1)+' is next.</div>'}}})}
+    draw();lxChkWire(s.chk)}
+  show()};
+
+LXT.cases=function(box,s,sec){
+  var list=s.list?s.list.map(function(c){return {q:c[0],a:c[1],w:c[2],r:c[3]||s.ref||''}}):shuffle(qs(sec)).slice(0,s.n||6),i=0,right=0;
+  function show(){
+    if(i>=list.length){box.innerHTML='<div class="card"><div class="score">'+right+'/'+list.length+'</div><p class="mut">'+(s.list?'':'These count toward your strong and weak areas on the home page.')+'</p><button class="btn sec" id="ag" type="button">Go again</button> <button class="btn" id="pq2" type="button">Practice this section</button></div>';
+      $('#ag').onclick=function(){i=0;right=0;if(!s.list)list=shuffle(qs(sec)).slice(0,s.n||6);show()};$('#pq2').onclick=function(){startPractice(sec)};return}
+    var q=list[i],ord=shuffle([0,1,2]);
+    box.innerHTML=lxCard('Case '+(i+1)+' of '+list.length)+'<p class="q" style="font-size:18px;margin:8px 0 10px">'+esc(q.q)+'</p><div class="choices" id="cc">'+ord.map(function(o,k){return '<button type="button" class="choice" data-o="'+o+'"><span class="k">'+'ABC'[k]+'</span><span>'+esc(q.a[o])+'</span></button>'}).join('')+'</div><div id="cf"></div></div>';
+    $('#cc').querySelectorAll('.choice').forEach(function(b){b.onclick=function(){
+      var o=+b.getAttribute('data-o'),ok=o===0;if(ok)right++;if(!s.list)record(q,ok);
+      $('#cc').querySelectorAll('.choice').forEach(function(x){x.disabled=true;var j=+x.getAttribute('data-o');if(j===0)x.classList.add('ok');else if(j===o)x.classList.add('bad')});
+      $('#cf').innerHTML='<div class="fb '+(ok?'ok':'bad')+'" style="margin-top:10px"><h3>'+(ok?'Correct':'Not quite')+'</h3><div>'+esc(q.w)+'</div><div class="mut" style="font-size:13px;margin-top:4px">AOM: '+esc(q.r)+'</div></div><div style="margin-top:10px"><button class="btn" id="nx" type="button">'+(i<list.length-1?'Next case':'See score')+'</button></div>';
+      $('#nx').onclick=function(){i++;show()};$('#nx').focus()}})}
+  show()};
+
+LXT.calc=function(box,s){
+  var h=lxCard(s.title,s.lead)+'<div id="dr"></div><table style="width:100%;border-collapse:collapse;margin:8px 0" id="ot"></table><div id="cm" class="fb" role="status"></div>'+'<div id="ci" style="margin-top:8px">'+s.inputs.map(function(x){return '<div style="margin:10px 0"><label class="mut" style="font-size:14px">'+esc(x.l)+': <b id="v_'+x.id+'"></b> '+esc(x.u||'')+'</label><input type="range" id="i_'+x.id+'" min="'+x.min+'" max="'+x.max+'" step="'+x.step+'" value="'+x.v+'" style="width:100%;min-height:36px"></div>'}).join('')+'</div>'+(s.note?'<div class="mut" style="font-size:13px;margin-top:8px">'+esc(s.note)+'</div>':'')+'</div>'+lxChkHtml(s.chk);
+  box.innerHTML=h;
+  function upd(){var v={};s.inputs.forEach(function(x){v[x.id]=+$('#i_'+x.id).value;var d=x.d!==undefined?v[x.id].toFixed(x.d):v[x.id];$('#v_'+x.id).textContent=x.fmt?x.fmt(v[x.id]):d});
+    var o=s.out(v);$('#ot').innerHTML=o.rows.map(function(r){return '<tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">'+esc(r[0])+'</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-weight:700">'+esc(r[1])+'</td></tr>'}).join('');
+    $('#dr').innerHTML=o.draw||'';var m=$('#cm');if(o.msg){m.style.display='block';m.className='fb '+(o.msg[0]?'ok':'bad');m.innerHTML='<b>'+(o.msg[0]?'OK: ':'Check: ')+'</b>'+esc(o.msg[1])}else m.style.display='none'}
+  s.inputs.forEach(function(x){$('#i_'+x.id).oninput=upd});upd();lxChkWire(s.chk)};
+
+LXT.fx=function(box,s){
+  var w=0,c=0;
+  function draw(){
+    var wl=['Lighter','Heavier'],cl=['CG forward','CG aft'];
+    var W=[['Less runway required','Lower stall speed','Higher cruise speed','Higher climb performance'],['More runway required','Higher stall speed','Lower cruise speed','Lower climb performance']][w];
+    var C=[['More stable in pitch','Higher stall speed','Lower cruise speed','Hard to rotate for takeoff or landing'],['Less stable in pitch','Lower stall speed','Higher cruise speed','May rotate early or pitch up in the climb; spin recovery gets harder']][c];
+    box.innerHTML=lxCard(s.title,s.lead)+'<div class="seg" style="margin:10px 0">'+wl.map(function(x,i){return '<button type="button" data-w="'+i+'" aria-pressed="'+(i===w)+'">'+x+'</button>'}).join('')+'</div><div class="seg" style="margin:10px 0">'+cl.map(function(x,i){return '<button type="button" data-c="'+i+'" aria-pressed="'+(i===c)+'">'+x+'</button>'}).join('')+'</div><div class="row" style="align-items:flex-start;gap:12px"><div class="fb" style="flex:1;min-width:200px"><h3 style="margin:0 0 6px">'+wl[w]+'</h3><ul style="margin:0;padding-left:20px">'+W.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div><div class="fb" style="flex:1;min-width:200px"><h3 style="margin:0 0 6px">'+cl[c]+'</h3><ul style="margin:0;padding-left:20px">'+C.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div></div><div class="mut" style="font-size:13px;margin-top:8px">AOM Sec 6, p. 2.</div></div>'+lxChkHtml(s.chk);
+    box.querySelectorAll('[data-w]').forEach(function(b){b.onclick=function(){w=+b.getAttribute('data-w');draw()}});box.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){c=+b.getAttribute('data-c');draw()}});lxChkWire(s.chk)}
+  draw()};
+
+var LX={
+emg:{intro:'Practice the checklists until the order is automatic. Tap the actions in order, then answer the check.',steps:[
+ {n:'Possible or practical',v:'S',type:'explore',title:'Two terms, two urgencies',lead:'Tap each term to see what it asks of you.',ref:'Sec 3.1, p. 2',
+  tiles:[['Land as soon as possible','Most urgent',['Land at the nearest suitable airfield.','Weigh the severity of the emergency, the weather, field facilities and lighting.','Example: an engine fire that continues after the memory items.']],['Land as soon as practical','Less urgent',['The mission ends, but an immediate landing at the nearest suitable airfield may not be necessary.','Example: the ALT light stays on after the alternator reset.']]],
+  chk:['An in-flight engine fire is still burning after the memory items. What does the AOM want next?',['Emergency descent and land as soon as possible','Land as soon as practical','Continue to the destination'],0,'If the fire continues, make an emergency descent and land as soon as possible.']},
+ {n:'Engine power loss',v:'S',type:'order',sets:['f1','f2'],chk:['After switching fuel tanks, how long might it take for fuel to flow again?',['More than 10 seconds','About 1 second','It is instant'],0,'Fuel starvation can take over 10 seconds to clear after switching tanks. Fly the airplane first (76 KIAS, trim) and pick a field.']},
+ {n:'Fires and electrical',v:'S',type:'order',sets:['f3','f4','f5','f6'],chk:['The ammeter reads zero. How do you check for an alternator failure?',['Turn on a load such as the landing light and watch the ammeter','Pull the battery master','Climb to a higher altitude'],0,'A zero ammeter reading is confirmed by turning on a load such as the landing light.']},
+ {n:'Electrical numbers',v:'S',type:'explore',title:'Alternator and overload',lead:'Tap a topic.',ref:'Sec 3.1, p. 7',
+  tiles:[['Alternator failure','Zero on the ammeter',['Alternator off, check or reset the breaker, alternator on.','If the ALT light stays on: alternator off, reduce electrical load, land as soon as practical.']],['Electrical overload','More than 20 amps',['An overload is more than 20 amps above the known load.']],['Low battery','Should recover',['A low battery should decrease toward normal within 5 minutes.']]],
+  chk:['What counts as an electrical overload?',['More than 20 amps above the known load','Any reading above 70 amps','Any use of the landing light'],0,'The AOM defines overload as more than 20 amps above the known load.']},
+ {n:'G1000 alerts',v:'G',type:'explore',title:'Alerts and backup power',lead:'Tap a topic.',ref:'Sec 3.2; Sec 7, pp. 16, 28-30',
+  tiles:[['CAS colors','Replaces the annunciator panel',['Warnings are red; cautions are amber.','The Crew Alerting System (CAS) takes the place of the annunciator panel.']],['Emergency battery','At least 30 minutes',['Powers the emergency bus: standby instruments, PFD (NAV/COM 1) and the audio panel.','Lasts at least 30 minutes.']],['Display failure','DISPLAY BACKUP',['If the MFD or PFD fails, press the red DISPLAY BACKUP button on the audio panel for reversionary mode.']]],
+  chk:['A G1000 display fails. What do you press?',['The red DISPLAY BACKUP button on the audio panel','The FMS knob','The ALT knob'],0,'DISPLAY BACKUP on the audio panel puts the remaining display in reversionary mode.']},
+ {n:'Scenarios',type:'cases',n6:6}
+]},
+nrm:{intro:'Pitch and power, flows, takeoffs, descent planning and landings. Tap, slide and order.',steps:[
+ {n:'Pitch and power',type:'explore',title:'Pitch plus power equals performance',lead:'Tap a flight condition to see the attitude. Airspeed is the critical parameter; pitch and power are approximate.',ref:'Sec 4.1, pp. 5-6',
+  tiles:[['Climb at Vy','76 KIAS',['Full power, about +7°.'],7],['Climb at Vx','64 KIAS',['Full power, about +8°.'],8],['Level at 90 KIAS','',['2,100 RPM, about +1°.','About 5 KIAS per 100 RPM in level flight.'],1],['Normal descent','90 KIAS',['1,700 RPM, about -2°, about -500 FPM.'],-2]],
+  chk:['What power and pitch hold level flight at 90 KIAS?',['2,100 RPM and +1°','1,700 RPM and -2°','Full power and +7°'],0,'Level at 90 KIAS is about 2,100 RPM and +1°.']},
+ {n:'Flows',type:'order',sets:['f7','f8','f9','f10','f11','f12','f13','f14','f15','f16','f17','f18'],chk:['At what height AGL do you start the climb flow?',['500 ft','100 ft','1,000 ft'],0,'The climb flow starts at 500 ft AGL: power, engine instruments, flaps.']},
+ {n:'Takeoffs',type:'explore',title:'Three takeoffs',lead:'Tap a takeoff type.',ref:'Sec 4.1, pp. 31-39',
+  tiles:[['Normal','Flaps 0°',['Rotate at 60 KIAS to +7°, then climb at Vy, 76 KIAS.','Calls: Final Clear, Heading Matches Runway, Power Set, Engine Instruments Green, Airspeed Alive.']],['Short field','Flaps 25°',['Hold the brakes.','Rotate at 55 KIAS. Climb at 60 KIAS until 50 ft or clear of the obstacle.','Then 76 KIAS and flaps up.']],['Soft field','Flaps 25°',['Yoke full aft; do not stop on the runway.','Stay in ground effect until 64 KIAS, then +5° and flaps 10°.','At 76 KIAS, flaps 0°.']]],
+  chk:['Which takeoff uses a rotation speed of 55 KIAS?',['Short field','Normal','Soft field'],0,'Short field rotation is 55 KIAS. Normal is 60 KIAS.']},
+ {n:'Descent planning',type:'calc',title:'Descent math',lead:'Move the sliders. These are the rules of thumb from the AOM.',
+  inputs:[{id:'haa',l:'Height above the airport to lose',min:1000,max:12000,step:500,v:6000,u:'ft'},{id:'gs',l:'Groundspeed',min:60,max:140,step:5,v:100,u:'kt'},{id:'hat',l:'Height above touchdown at the VDP',min:200,max:1000,step:50,v:400,u:'ft'}],
+  out:function(v){return {rows:[['Top of descent: HAA / 300 + 5',(v.haa/300+5).toFixed(0)+' nm before the airport'],['3° path descent rate: groundspeed x 5',Math.round(v.gs*5)+' FPM'],['VDP: HAT / 300',(v.hat/300).toFixed(1)+' nm from the runway']]}},
+  note:'AOM Sec 4.1, pp. 45-53.',chk:['You must descend 9,000 ft above the airport. How far out is the top of descent?',['35 nm','30 nm','45 nm'],0,'9,000 / 300 = 30, plus 5 = 35 nm.']},
+ {n:'Approach and landing',type:'explore',title:'Key numbers',lead:'Tap a topic.',ref:'Sec 4.1, pp. 58-78',
+  tiles:[['Stable approach','By 100 ft AGL',['Be stable by 100 ft AGL or go around.','Vref is 66 KIAS plus half the gust factor.']],['Pattern altitudes','AGL',['Downwind 1,000 ft, base 700 ft, final 350 ft.']],['Landing power','Normal vs soft vs short',['Normal: 1,200 RPM and level off at the aim point, then idle.','Soft field keeps 1,200 RPM until touchdown.','Short field Vref is 58 KIAS.']],['Go-around','Landing rejected',['Full power, 76 KIAS, clean configuration, report to ATC.','Climb flow at 500 ft AGL.']]],
+  chk:['By what height must the approach be stable?',['100 ft AGL','350 ft AGL','500 ft AGL'],0,'The approach must be stable by 100 ft AGL or you go around.']},
+ {n:'Scenarios',type:'cases'}
+]},
+perf:{intro:'Plan a flight the way the AOM does: loading, takeoff and landing, climb, descent, cruise, totals.',steps:[
+ {n:'Planning order',type:'order',sets:[{p:'Flight planning order',g:'Planning a cross-country flight',s:['Weight and balance','Takeoff and landing performance','Climb','Descent (done before cruise)','Cruise','Total time and fuel'],r:'Sec 5, pp. 2-4'}],chk:['Why is descent worked out before cruise?',['Total descent distance is needed to find the cruise distance','Descent uses more fuel than cruise','The charts require it'],0,'Cruise distance is total distance minus climb and descent distance, so you need the descent distance first.']},
+ {n:'Density altitude',type:'calc',title:'Density altitude',lead:'Heat and low pressure make the airplane act as if it were higher.',
+  inputs:[{id:'el',l:'Field elevation',min:0,max:8000,step:50,v:2000,u:'ft'},{id:'al',l:'Altimeter setting',min:28.5,max:31,step:.01,v:29.92,u:'inHg',d:2},{id:'t',l:'Outside air temperature',min:-20,max:45,step:1,v:23,u:'°C'}],
+  out:function(v){var pa=v.el+(29.92-v.al)*1000,isa=15-2*pa/1000,da=pa+120*(v.t-isa);return {rows:[['Pressure altitude',Math.round(pa)+' ft'],['ISA temperature there',isa.toFixed(0)+' °C'],['Density altitude',Math.round(da)+' ft']],msg:da>pa+200?[false,'Hotter than standard: expect a longer takeoff roll and weaker climb than the field elevation suggests.']:[true,'Close to or colder than standard: performance is near the chart values.']}},
+  note:'Rule of thumb, not an AOM chart: DA = PA + 120 x (OAT - ISA). Use the AOM charts for real planning.',chk:['As density altitude goes up, what happens to takeoff distance?',['It gets longer','It gets shorter','It does not change'],0,'Thinner air means less engine power and less lift, so the takeoff roll is longer.']},
+ {n:'Crosswind',type:'calc',title:'Crosswind component',lead:'Set the runway and wind. Chart 5-0 gives the same answer graphically.',
+  inputs:[{id:'rw',l:'Runway heading',min:10,max:360,step:10,v:270,u:'°'},{id:'wd',l:'Wind direction',min:0,max:360,step:10,v:320,u:'°'},{id:'ws',l:'Wind speed',min:0,max:35,step:1,v:20,u:'kt'}],
+  out:function(v){var a=(v.wd-v.rw)*Math.PI/180,hw=v.ws*Math.cos(a),xw=v.ws*Math.sin(a),side=xw>=0?'right':'left';
+    var d=(v.wd-v.rw+540)%360-180;return {rows:[['Angle off the runway',Math.abs(Math.round(d))+'°'],['Headwind (negative is tailwind)',Math.round(hw)+' kt'],['Crosswind',Math.abs(Math.round(xw))+' kt from the '+side]],msg:hw<0?[false,'You have a tailwind component. Consider the other runway.']:[true,'Headwind component. Remember to check the crosswind against your own limits.']}},
+  note:'Crosswind = speed x sin(angle). Headwind = speed x cos(angle).',chk:['Runway 27, wind 320° at 20 kt. About how much crosswind?',['15 kt from the right','13 kt from the left','20 kt from the right'],0,'The angle is 50°. 20 x sin 50° is about 15 kt, and the wind is clockwise of the runway heading, so it comes from the right.']},
+ {n:'Charts',type:'explore',title:'Which chart?',lead:'Tap a chart to see what it answers.',ref:'Sec 5, pp. 5-27',
+  tiles:[['5-0','Crosswind component',['Headwind and crosswind from wind angle and speed.']],['5-5','Stall speeds',['Stall speeds.']],['5-7 / 5-9','Takeoff over a barrier',['Distance to clear a 50 ft obstacle.']],['5-11 / 5-13','Takeoff ground roll',['Runway length needed for takeoff.']],['5-17','Climb',['Fuel, time and distance to climb.']],['5-20 series','Cruise power',['55%, 65% and 75% power: 8.2, 9.5 and 11.0 GPH.']],['5-21','Speed power',['True airspeed for a power setting.']],['5-27 / 5-29','Range and endurance',['How far and how long.']],['5-31 / 5-41','Descent',['Fuel, time and distance to descend, with a field correction.']],['5-33','Glide',['Glide distance.']],['5-35 / 5-37','Landing',['Landing distance and ground roll.']]],
+  chk:['You need the fuel, time and distance to climb. Which chart?',['5-17','5-0','5-33'],0,'Figure 5-17 gives fuel, time and distance to climb.']},
+ {n:'Plan a flight',type:'calc',title:'Flight plan builder',lead:'Preset to the AOM example flight. Change a number and watch the totals.',
+  inputs:[{id:'d',l:'Total distance',min:50,max:600,step:1,v:314,u:'nm'},{id:'ct',l:'Climb time',min:2,max:25,step:1,v:9,u:'min'},{id:'cd',l:'Climb distance',min:2,max:40,step:1,v:12,u:'nm'},{id:'cf',l:'Climb fuel',min:.5,max:8,step:.1,v:2,u:'gal',d:1},{id:'dt',l:'Descent time',min:2,max:25,step:1,v:10,u:'min'},{id:'dd',l:'Descent distance',min:5,max:50,step:1,v:20,u:'nm'},{id:'df',l:'Descent fuel',min:.5,max:6,step:.1,v:1.9,u:'gal',d:1},{id:'tas',l:'Cruise speed',min:80,max:140,step:1,v:117,u:'KTAS'},{id:'ff',l:'Cruise fuel flow',min:6,max:12,step:.1,v:9.5,u:'GPH',d:1}],
+  out:function(v){var cr=v.d-v.cd-v.dd,ctm=Math.round(cr/v.tas*10)/10,cfu=Math.round(v.ff*ctm*10)/10,tt=v.ct/60+v.dt/60+ctm,tf=Math.round((v.cf+v.df+cfu)*10)/10;
+    return {rows:[['Cruise distance',cr+' nm'],['Cruise time',ctm.toFixed(1)+' hr'],['Cruise fuel',cfu.toFixed(1)+' gal'],['Total flight time',tt.toFixed(1)+' hr'],['Total fuel',tf.toFixed(1)+' gal'],['Fuel weight (x 6 lb/gal)',(tf*6).toFixed(1)+' lb']],msg:tf>48?[false,'More than the 48 gal usable in two tanks (24 gal each).']:[true,'Fits in the 48 gal usable (24 gal per tank). The AOM example totals 26.7 gal and 160.2 lb.']}},
+  note:'Times are in minutes on the graphs: convert to hours. AOM Sec 5, pp. 2-4.',chk:['Cruise distance is 282 nm at 117 KTAS. Cruise time?',['About 2.4 hr','About 3.4 hr','About 1.4 hr'],0,'282 / 117 = 2.4 hours.']},
+ {n:'Scenarios',type:'cases'}
+]},
+wb:{intro:'See how loading changes the airplane, then run the same calculation your dispatcher reviews.',steps:[
+ {n:'Effects',type:'fx',title:'Weight and CG effects',lead:'Pick a weight and a CG position.',chk:['The CG is aft. What changes?',['Less stable in pitch and spin recovery is harder','More stable in pitch','Stall speed goes up and rotation is harder'],0,'An aft CG is less stable in pitch, may rotate early, and makes spin recovery harder.']},
+ {n:'Load calculator',type:'calc',title:'Weight and balance',lead:'Example airplane: use the numbers on your own Weight and Balance Record. Arms: front 80.5, rear 118.1, baggage 142.8, fuel 95.0.',
+  inputs:[{id:'be',l:'Basic empty weight (example)',min:1500,max:1900,step:5,v:1670,u:'lb'},{id:'ba',l:'Basic empty arm (example)',min:84,max:90,step:.1,v:86.8,u:'in',d:1},{id:'fr',l:'Front seats',min:0,max:440,step:5,v:340,u:'lb'},{id:'rr',l:'Rear seats',min:0,max:340,step:5,v:0,u:'lb'},{id:'bg',l:'Baggage',min:0,max:200,step:5,v:20,u:'lb'},{id:'fg',l:'Fuel on board',min:0,max:48,step:1,v:34,u:'gal'},{id:'tx',l:'Taxi fuel',min:0,max:20,step:1,v:8,u:'lb'},{id:'tf',l:'Trip fuel',min:0,max:300,step:5,v:150,u:'lb'}],
+  out:function(v){var fw=v.fg*6,m0=v.be*v.ba,mr=m0+v.fr*80.5+v.rr*118.1+v.bg*142.8+fw*95,wr=v.be+v.fr+v.rr+v.bg+fw,wt=wr-v.tx,mt=mr-v.tx*95,wl=wt-v.tf,ml=mt-v.tf*95;
+    function lim(w,c,max){return w<=max&&c>=(w<=2050?82:82+(w-2050)*6.6/500)&&c<=93}
+    var cr=mr/wr,ct=mt/wt,cl=ml/wl,ok=lim(wr,cr,2558)&&lim(wt,ct,2550)&&lim(wl,cl,2550);
+    return {rows:[['Ramp',Math.round(wr)+' lb at '+cr.toFixed(1)+' in'],['Takeoff (ramp minus taxi fuel)',Math.round(wt)+' lb at '+ct.toFixed(1)+' in'],['Landing (takeoff minus trip fuel)',Math.round(wl)+' lb at '+cl.toFixed(1)+' in']],draw:envSvg([{l:'R',w:wr,c:cr,max:2558},{l:'T',w:wt,c:ct,max:2550},{l:'L',w:wl,c:cl,max:2550}]),msg:ok?[true,'All three points are inside the envelope.']:[false,'At least one point is outside the envelope or over weight. Max ramp 2,558 lb, max takeoff and landing 2,550 lb.']}},
+  note:'CG = total moment / total weight. Moment = weight x arm. Fuel is 6 lb per gallon. AOM Sec 6, pp. 5-7.',chk:['Takeoff weight is 2,400 lb and the total moment is 208,800. What is the CG?',['87.0 in','90.0 in','82.0 in'],0,'CG = moment / weight = 208,800 / 2,400 = 87.0 in.']},
+ {n:'Calculation order',type:'order',sets:[{p:'Weight and balance form',g:'Filling in the Weight & Balance Form',s:['Enter basic empty weight, arm and moment','Enter the weight of each item at its station','Find each item moment (weight x arm)','Add the loads to basic empty for ramp weight and moment','Divide ramp moment by ramp weight for the ramp CG','Repeat for takeoff (minus taxi fuel) and landing (minus fuel burned)','Plot all three points on the CG chart'],r:'Sec 6, pp. 5-7'}],chk:['Which points must be inside the envelope?',['Ramp, takeoff and landing','Takeoff only','Landing only'],0,'Plot ramp, takeoff and landing. All three must be inside the envelope.']},
+ {n:'Scenarios',type:'cases'}
+]},
+sys:{intro:'Tap through the airplane, then try the fuel system and test yourself.',steps:[
+ {n:'Airplane',type:'explore',title:'Airframe, engine and gear',lead:'Tap a part.',ref:'Sec 7, pp. 3-8',
+  tiles:[['Airplane','',['Four-place, low-wing, all metal.']],['Engine','',['180 hp, four-cylinder, direct-drive.','Fixed-pitch propeller.']],['Landing gear','',['Nose gear steers 20° each side.','Struts: nose 3.25 in, main 4.50 in.']],['Brakes','',['Hydraulic disc brakes on the mains.','The parking brake has its own cylinder.']],['Flaps','',['Manual: 10, 25 and 40°.','Spring-loaded to up.']],['Trim','',['Stabilator trim wheel on the floor.','Rudder trim knob on the pedestal.']]],
+  chk:['What flap positions does the Archer have?',['10, 25 and 40°','0, 15 and 30°','10, 20 and 30°'],0,'Flaps are manual with 10, 25 and 40° positions, spring-loaded to up.']},
+ {n:'Fuel system',type:'calc',title:'Fuel on board',lead:'Two 25 gallon tanks, 24 gallons usable each.',
+  inputs:[{id:'l',l:'Left tank',min:0,max:24,step:1,v:20,u:'gal'},{id:'r',l:'Right tank',min:0,max:24,step:1,v:12,u:'gal'},{id:'gph',l:'Fuel flow',min:7,max:12,step:.1,v:9.5,u:'GPH',d:1}],
+  out:function(v){var t=v.l+v.r;function tank(x,g){return '<rect x="'+x+'" y="10" width="90" height="80" rx="6" fill="none" stroke="var(--line)" stroke-width="2"/><rect x="'+(x+2)+'" y="'+(90-g/24*76)+'" width="86" height="'+(g/24*76)+'" rx="4" fill="#e0a100" opacity=".7"/><text x="'+(x+45)+'" y="55" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">'+g+'</text>'}
+    return {rows:[['Total usable fuel',t+' gal'],['Fuel weight',(t*6)+' lb'],['Endurance at this flow',(t/v.gph).toFixed(1)+' hr']],draw:'<svg viewBox="0 0 240 100" style="max-width:300px;width:100%;display:block;margin:0 auto">'+tank(10,v.l)+tank(140,v.r)+'</svg>',msg:[true,'Electric pump on for takeoff, landing and tank switching. Drain the tanks and strainer daily before the first flight. Usable to the bottom of the filler tab is 17 gal.']}},
+  note:'Endurance here has no reserve. AOM Sec 7, p. 10.',chk:['When must the electric fuel pump be on?',['Takeoff, landing and tank switching','Only in cruise','Only during engine start'],0,'Use the electric pump for takeoff, landing and when switching tanks.']},
+ {n:'Annunciator',v:'S',type:'explore',title:'Annunciator panel',lead:'Tap a light. The panel only warns you: check the matching gauge.',ref:'Sec 7, pp. 13-14',
+  tiles:[['LOW BUS VOLTAGE','',['Bus voltage has dropped from 28 V (alternator) to 24 V (battery).']],['PITOT HEAT OFF/INOP','',['The pitot heat switch is off, or on but the heat is inoperative.']],['STARTER ENGAGE','',['Current is flowing to the starter.']],['VACUUM INOP','',['Suction is below 4.8 in Hg.']],['ALTERNATOR INOP','',['The alternator switch is off, or on but the alternator is inoperative.']],['OIL PRESSURE','',['Oil pressure is below approximately 25 psi.']],['AIR COND DOOR OPEN','',['The air conditioner is on and the exterior door is open.']]],
+  chk:['Which light means suction is below 4.8 in Hg?',['VACUUM INOP','LOW BUS VOLTAGE','OIL PRESSURE'],0,'VACUUM INOP lights when suction is below 4.8 in Hg.']},
+ {n:'G1000 alerts',v:'G',type:'explore',title:'CAS and G1000 avionics',lead:'Tap a topic.',ref:'Sec 7, pp. 26-32',
+  tiles:[['Chimes','',['Master Warning: repeating triple chime.','Master Caution: double chime.','Advisory: single chime.']],['Red X','',['The parameter is invalid.']],['AHRS failure','',['Shows ATTITUDE FAIL.']],['Autopilot','',['S-TEC 55X needs APR mode for LPV vertical guidance and cannot track vertical in GPSS.']],['Traffic (TIS)','',['Up to eight targets within 7.5 nm, 3,000 ft below to 3,500 ft above.']]],
+  chk:['What does a double chime mean?',['Master Caution','Master Warning','Advisory'],0,'Master Warning is a repeating triple chime, Master Caution is a double chime, Advisory is a single chime.']},
+ {n:'Electrical',type:'explore',title:'Electrical system',lead:'Tap a topic.',ref:'Sec 7, pp. 16-18',
+  tiles:[['System','',['28-volt system with a 24-volt battery and a 70-amp alternator.']],['Regulator','',['Holds 28 V and removes the alternator from the circuit above 32 V.']],['Ammeter','',['Shows alternator load, not battery discharge.']],['Lights','',['Do not run the anti-collision light in cloud, fog or haze.','Do not use the strobes close to the ground.']]],
+  chk:['What does the ammeter show?',['Alternator load','Battery discharge','Bus voltage'],0,'The ammeter shows alternator load, not battery discharge.']},
+ {n:'Engine air',type:'explore',title:'Carburetor heat and alternate air',lead:'Tap a topic.',ref:'Sec 7, pp. 5, 9-10',
+  tiles:[['Carburetor (standard)','Carb heat',['A venturi creates low pressure that draws fuel through the main jet.','Carb heat lever: ON (down), OFF (up).']],['Fuel injection (G1000)','Alternate air',['Differential pressure servo injector.','Alternate air is heated but unfiltered; use the primary source for takeoff.','Lever OPEN (down), CLOSED (up). Keep it closed unless there is induction icing.']]],
+  chk:['What does the alternate air lever do on the fuel-injected (G1000) airplane?',['Supplies heated, unfiltered air; keep it closed unless there is induction icing','Supplies filtered cold air for takeoff','Controls the mixture'],0,'Alternate air is heated but unfiltered. Use the primary source for takeoff and keep it closed unless there is induction icing.']},
+ {n:'Pitot-static',type:'explore',title:'Vacuum and pitot-static',lead:'Tap a failure.',ref:'Sec 7, pp. 20-21',
+  tiles:[['Vacuum below 4.8 in Hg','',['Lights VACUUM INOP and starts the auxiliary pump if installed.','Normal range is 4.8 to 5.2 in Hg.']],['Pitot blocked','',['The ASI freezes and behaves like an altimeter.']],['Static blocked','',['The altimeter freezes and the VSI reads zero.']],['Alternate static','',['Uses cabin air: close the storm window and vents, and turn the heat and defroster on.']]],
+  chk:['Which failure freezes the altimeter and zeros the VSI?',['Blocked static source','Blocked pitot tube','Vacuum failure'],0,'A static block freezes the altimeter and the VSI reads zero. A pitot block makes the ASI behave like an altimeter.']},
+ {n:'Scenarios',type:'cases'}
+]}
+};
+function lxSteps(sec){return LX[sec].steps.filter(function(s){return !s.v||okV(s.v)})}
+function renderLessonX(){
+  var sec=view.t,L=LX[sec],steps=lxSteps(sec),st=Math.min(view.step||0,steps.length-1),s=steps[st];
+  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>'+esc(T[sec])+', interactive</h2><div class="mut">'+esc(L.intro)+'</div><div class="row" style="margin:10px 0 14px">'+steps.map(function(x,i){return '<button type="button" class="btn '+(i===st?'':'sec')+'" data-st="'+i+'" style="min-height:40px;padding:6px 12px;font-size:14px">'+(i+1)+'. '+esc(x.n)+'</button>'}).join('')+'</div><div id="lxb"></div><div class="row" style="margin-top:14px;justify-content:space-between">'+(st>0?'<button class="btn sec" id="pv" type="button">Previous</button>':'<span></span>')+(st<steps.length-1?'<button class="btn" id="nx0" type="button">Next</button>':'<button class="btn" id="pq3" type="button">Practice this section</button>')+'</div>';
+  app.innerHTML=h;
+  $('#bk').onclick=function(){go('learn',sec)};
+  document.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){view.step=+b.getAttribute('data-st');render();window.scrollTo(0,0)}});
+  var pv=$('#pv');if(pv)pv.onclick=function(){view.step=st-1;render();window.scrollTo(0,0)};
+  var nx=$('#nx0');if(nx)nx.onclick=function(){view.step=st+1;render();window.scrollTo(0,0)};
+  var pq=$('#pq3');if(pq)pq.onclick=function(){startPractice(sec)};
+  LXT[s.type]($('#lxb'),s,sec)}
+
 // ---- vector G1000 drawings (viewBox matches the tap-target coordinates) ----
 function gDefs(){return '<defs><radialGradient id="kn" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#5a5a5e"/><stop offset="1" stop-color="#1b1b1d"/></radialGradient><linearGradient id="bz" x1="0" x2="1"><stop offset="0" stop-color="#2b2b2d"/><stop offset="1" stop-color="#3a3a3d"/></linearGradient><linearGradient id="bzr" x1="0" x2="1"><stop offset="0" stop-color="#55554f"/><stop offset="1" stop-color="#6a6a63"/></linearGradient><linearGradient id="bt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d8d86"/><stop offset="1" stop-color="#6f6f69"/></linearGradient></defs>'}
 function gKnob(x,y,r,lab,sub,above){var s='<circle cx="'+x+'" cy="'+y+'" r="'+(r+2.5)+'" fill="#141415" stroke="#6b6b6b" stroke-width=".8"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="url(#kn)" stroke="#8a8a8e" stroke-width=".6"/><circle cx="'+(x-r*.25)+'" cy="'+(y-r*.3)+'" r="'+(r*.35)+'" fill="#fff" opacity=".07"/>';
@@ -322,6 +509,56 @@ function gHsi(cx,cy,r){var s='<g clip-path="url(#cs)"><circle cx="'+cx+'" cy="'+
     if(a%30===0){var lbl={0:'N',90:'E',180:'S',270:'W'}[a]||(a/10),tt=(a-90)*Math.PI/180,rr=r-14;s+='<text x="'+(cx+rr*Math.cos(tt)).toFixed(1)+'" y="'+(cy+rr*Math.sin(tt)+3).toFixed(1)+'" text-anchor="middle" font-size="8" fill="#fff" transform="rotate('+a+' '+(cx+rr*Math.cos(tt)).toFixed(1)+' '+(cy+rr*Math.sin(tt)).toFixed(1)+')">'+lbl+'</text>'}}
   s+='<line x1="'+cx+'" y1="'+(cy-r+8)+'" x2="'+cx+'" y2="'+(cy+r-8)+'" stroke="#d94fd0" stroke-width="2"/><path d="M'+cx+' '+(cy-12)+' l3 8 l10 5 v3 l-10 -2 l-1 8 l4 3 v2 l-6 -1 l-6 1 v-2 l4 -3 l-1 -8 l-10 2 v-3 l10 -5 l3 -8z" fill="#fff" transform="translate('+0+',0)"/><circle cx="'+(cx-26)+'" cy="'+cy+'" r="2" fill="none" stroke="#fff"/><circle cx="'+(cx+26)+'" cy="'+cy+'" r="2" fill="none" stroke="#fff"/><text x="'+(cx-22)+'" y="'+(cy-20)+'" font-size="6.5" font-weight="700" fill="#d94fd0">GPS</text><text x="'+(cx+10)+'" y="'+(cy-20)+'" font-size="6.5" font-weight="700" fill="#d94fd0">ENR</text></g>';
   s+='<rect x="'+(cx-14)+'" y="'+(cy-r-8)+'" width="28" height="13" fill="#000" stroke="#fff" stroke-width=".8"/><text x="'+cx+'" y="'+(cy-r+2)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">274°</text>';return s}
+
+var TERR=null;
+function terrainUrl(){
+  if(TERR!==null)return TERR;
+  try{
+    var N=512,c=document.createElement('canvas');c.width=c.height=N;var cx=c.getContext('2d');if(!cx){TERR='';return TERR}
+    var im=cx.createImageData(N,N),d=im.data,E=new Float32Array(N*N);
+    function rnd(i,j,p){var n=Math.sin(i*127.1+j*311.7+p*74.7)*43758.5453;return n-Math.floor(n)}
+    function vn(u,v,f,p){u*=f;v*=f;var i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;fu=fu*fu*(3-2*fu);fv=fv*fv*(3-2*fv);
+      function h(a,b){return rnd(((a%f)+f)%f,((b%f)+f)%f,p)}
+      return (h(i,j)*(1-fu)+h(i+1,j)*fu)*(1-fv)+(h(i,j+1)*(1-fu)+h(i+1,j+1)*fu)*fv}
+    var mn=9,mx=-9,y,x;
+    for(y=0;y<N;y++)for(x=0;x<N;x++){var u=x/N,v=y/N,e=0,a=.55,f=3;for(var o=0;o<6;o++){e+=a*vn(u,v,f,o);a*=.5;f*=2}E[y*N+x]=e;if(e<mn)mn=e;if(e>mx)mx=e}
+    var stops=[[0,[34,52,34]],[.4,[58,74,44]],[.62,[104,92,62]],[.82,[142,126,98]],[1,[190,178,158]]];
+    function col(t){for(var k=1;k<stops.length;k++)if(t<=stops[k][0]){var a=stops[k-1],b=stops[k],q=(t-a[0])/(b[0]-a[0]);return [a[1][0]+(b[1][0]-a[1][0])*q,a[1][1]+(b[1][1]-a[1][1])*q,a[1][2]+(b[1][2]-a[1][2])*q]}return stops[stops.length-1][1]}
+    for(y=0;y<N;y++)for(x=0;x<N;x++){
+      var t=(E[y*N+x]-mn)/(mx-mn),xl=E[y*N+((x+N-1)%N)],xr=E[y*N+((x+1)%N)],yu=E[((y+N-1)%N)*N+x],yd=E[((y+1)%N)*N+x];
+      var sh=((xl-xr)*.7+(yu-yd)*.7)*(N*.09);sh=Math.max(-.35,Math.min(.35,sh));
+      var r,g,b,i=(y*N+x)*4;
+      if(t<.17){var w=t/.17;r=18+10*w;g=44+22*w;b=96+30*w}
+      else{var cc=col((t-.17)/.83),k=.8+sh*.9;r=cc[0]*k;g=cc[1]*k;b=cc[2]*k}
+      d[i]=Math.max(0,Math.min(255,r));d[i+1]=Math.max(0,Math.min(255,g));d[i+2]=Math.max(0,Math.min(255,b));d[i+3]=255}
+    cx.putImageData(im,0,0);TERR=c.toDataURL('image/png')
+  }catch(e){TERR=''}
+  return TERR}
+function mapTile(){
+  var T=384,s='<g id="mtl">';
+  var terr=terrainUrl();
+  s+=terr?'<image href="'+terr+'" x="0" y="0" width="'+T+'" height="'+T+'" preserveAspectRatio="none"/>':'<rect width="'+T+'" height="'+T+'" fill="#1c2a1c"/>';
+  var riv='',rd='',rd2='',k;
+  for(k=0;k<=48;k++){var yy=k*8,ph=yy/T*Math.PI*2;riv+=(k?'L':'M')+(70+34*Math.sin(ph)+10*Math.sin(ph*3)).toFixed(1)+' '+yy+' ';rd+=(k?'L':'M')+(268+22*Math.sin(ph*2+1)).toFixed(1)+' '+yy+' '}
+  s+='<path d="'+riv+'" fill="none" stroke="#2c6ab0" stroke-width="4" stroke-linecap="round" opacity=".9"/>';
+  s+='<path d="'+rd+'" fill="none" stroke="#b9b3a0" stroke-width="1.6" opacity=".85"/><path d="M0 120 H384 M0 290 H384" stroke="#a7a290" stroke-width="1.2" opacity=".75"/><path d="M168 0 V384" stroke="#a7a290" stroke-width="1.2" opacity=".7"/>';
+  s+='<path d="M120 96 l26 -6 l14 18 l-6 22 l-28 6 l-10 -20z M300 220 l22 -4 l12 14 l-8 20 l-24 2 l-6 -18z" fill="#8a8470" opacity=".55"/>';
+  s+='<g font-size="7" fill="#fff" text-anchor="middle"><circle cx="212" cy="66" r="5" fill="none" stroke="#e050d8" stroke-width="1.4"/><text x="212" y="57">KGEU</text><circle cx="108" cy="250" r="5" fill="none" stroke="#e050d8" stroke-width="1.4"/><text x="108" y="241">KLUF</text><circle cx="332" cy="338" r="4" fill="none" stroke="#e050d8" stroke-width="1.2"/><text x="332" y="329">KFFZ</text></g>';
+  return s+'</g>'}
+function mapSvg(anim){
+  var s='<clipPath id="mapclip"><rect x="196" y="66" width="349" height="313"/></clipPath><defs>'+mapTile()+'</defs><g clip-path="url(#mapclip)"><g transform="translate(196,66)"><g>'+(anim?'<animateTransform attributeName="transform" type="translate" from="0 0" to="0 384" dur="80s" repeatCount="indefinite"/>':'')+'<use href="#mtl"/><use href="#mtl" y="-384"/></g></g><g transform="translate(30,0)">';
+  s+='<circle cx="340" cy="236" r="96" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="3 5"/><line x1="340" y1="105" x2="340" y2="228" stroke="#000" stroke-width="4.5" stroke-opacity=".7"/><line x1="340" y1="105" x2="340" y2="228" stroke="#e050d8" stroke-width="2.2"/><rect x="334" y="93" width="12" height="12" rx="3" fill="#2040e0" stroke="#fff"/><text x="340" y="89" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">KDVT</text><path d="M340 228 l-9 6 l0 3 l7 -1 l1 6 l-3 2 v2 l4 -1 l4 1 v-2 l-3 -2 l1 -6 l7 1 v-3z" fill="#fff" stroke="#000" stroke-width=".6"/></g></g>';
+  s+='<rect x="196" y="66" width="46" height="12" fill="#000" fill-opacity=".6"/><text x="200" y="75" font-size="7" fill="#fff">TRACK UP</text><rect x="498" y="366" width="47" height="13" fill="#000" fill-opacity=".6"/><text x="541" y="376" text-anchor="end" font-size="8" fill="#fff">10 NM</text>';
+  return s}
+function rpmGauge(){
+  var cx=122,cy=70,r=29;function dg(v){return 135+270*v/3000}
+  function pol(d,rr){var a=d*Math.PI/180;return [cx+rr*Math.cos(a),cy+rr*Math.sin(a)]}
+  function arc(a,b,col,w,rr){var p=pol(dg(a),rr),q=pol(dg(b),rr),big=(dg(b)-dg(a))>180?1:0;return '<path d="M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' A'+rr+' '+rr+' 0 '+big+' 1 '+q[0].toFixed(1)+' '+q[1].toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'}
+  var s=arc(0,500,'#fff',1.6,r)+arc(500,2700,'#3bbf4d',3.6,r)+arc(2700,3000,'#e03030',3.6,r);
+  for(var v=0;v<=3000;v+=500){var a=pol(dg(v),r+3),b=pol(dg(v),r-4);s+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="#fff" stroke-width=".8"/>'}
+  var n=pol(dg(2200),r-3);
+  return s+'<line x1="'+cx+'" y1="'+cy+'" x2="'+n[0].toFixed(1)+'" y2="'+n[1].toFixed(1)+'" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="2.6" fill="#fff"/><text x="'+cx+'" y="'+(cy-11)+'" text-anchor="middle" font-size="6.5" fill="#ddd">RPM</text><text x="'+cx+'" y="'+(cy+32)+'" text-anchor="middle" font-size="16" fill="#fff">2200</text>'}
+
 function pfdSvg(){
   var s='<svg id="gsvg" viewBox="0 0 537 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Garmin G1000 primary flight display" font-family="Arial,Helvetica,sans-serif" style="width:100%;height:100%;display:block">'+gDefs();
   s+='<rect width="537" height="350" rx="8" fill="#101011"/><rect x="0" y="0" width="80" height="350" rx="8" fill="url(#bz)"/><rect x="458" y="0" width="79" height="350" rx="8" fill="url(#bzr)"/><rect x="80" y="0" width="378" height="350" fill="#0d0d0e"/><clipPath id="cs"><rect x="83" y="10" width="372" height="298"/></clipPath>';
@@ -347,11 +584,11 @@ function mfdSvg(){
   s+='<rect width="639" height="416" rx="9" fill="#101011"/><rect x="0" y="0" width="78" height="416" rx="9" fill="url(#bz)"/><rect x="559" y="0" width="80" height="416" rx="9" fill="url(#bzr)"/><rect x="78" y="0" width="481" height="416" fill="#0d0d0e"/><rect x="85" y="8" width="469" height="372" fill="#000"/>';
   // top bar
   s+='<text x="160" y="28" font-size="11" fill="#5ce15c" font-weight="700">115.60</text><text x="160" y="44" font-size="11" fill="#aaa">117.95</text><text x="236" y="28" font-size="7" fill="#fff">WPT</text><text x="252" y="29" font-size="11" fill="#e050d8">KDVT</text><text x="300" y="28" font-size="7" fill="#fff">DIS</text><text x="314" y="29" font-size="10" fill="#e050d8">23.5</text><text x="352" y="28" font-size="7" fill="#fff">DTK</text><text x="366" y="29" font-size="10" fill="#e050d8">270</text><text x="402" y="28" font-size="7" fill="#fff">TRK</text><text x="416" y="29" font-size="10" fill="#e050d8">270</text><text x="490" y="28" text-anchor="end" font-size="11" fill="#fff">127.500</text><text x="498" y="28" font-size="8" fill="#fff">\u2194</text><text x="548" y="28" text-anchor="end" font-size="11" fill="#fff">122.950</text><text x="490" y="44" text-anchor="end" font-size="11" fill="#aaa">127.500</text><text x="548" y="44" text-anchor="end" font-size="11" fill="#aaa">122.950</text><line x1="228" x2="548" y1="35" y2="35" stroke="#333"/>';
-  s+='<rect x="162" y="52" width="383" height="12" fill="#101a2a"/><text x="354" y="61" text-anchor="middle" font-size="7.5" fill="#6fd0ff">MAP - NAVIGATION MAP</text>';
+  s+='<rect x="196" y="52" width="349" height="12" fill="#101a2a"/><text x="370" y="61" text-anchor="middle" font-size="7.5" fill="#6fd0ff">MAP - NAVIGATION MAP</text>';
   // map
-  s+='<line x1="340" y1="105" x2="340" y2="228" stroke="#c040d8" stroke-width="2"/><rect x="334" y="93" width="12" height="12" rx="3" fill="#2040e0"/><text x="340" y="90" text-anchor="middle" font-size="6" fill="#fff">KDVT</text><path d="M340 228 l-9 6 l0 3 l7 -1 l1 6 l-3 2 v2 l4 -1 l4 1 v-2 l-3 -2 l1 -6 l7 1 v-3z" fill="#fff"/><text x="168" y="76" font-size="7" fill="#9bd">MAP POINTER</text><text x="168" y="87" font-size="7" fill="#9bd">18.0° 030°</text>';
+  s+=mapSvg(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches));
   // EIS
-  s+='<path d="M106 93 A30 30 0 1 1 146 93" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M143 62 A30 30 0 0 1 146 93" fill="none" stroke="#e03030" stroke-width="3.5"/><path d="M126 72 L153 66" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="126" cy="72" r="2.5" fill="#fff"/><text x="116" y="58" font-size="6" fill="#fff">RPM</text><text x="152" y="106" text-anchor="end" font-size="17" fill="#fff">2200</text>';
+  s+=rpmGauge();
   var L=[['OIL PSI','72.6',130],['OIL °F','170',148],['FUEL CALC','',182],['FFLOW GPH','10.0',200],['GAL USED','2.5',218],['GAL REM','34',237]];
   L.forEach(function(r){s+='<text x="95" y="'+r[2]+'" font-size="7" fill="'+(r[0]==='FUEL CALC'?'#ccc':'#fff')+'">'+r[0]+'</text><text x="168" y="'+r[2]+'" text-anchor="end" font-size="9" fill="#fff">'+r[1]+'</text>'});
   s+='<text x="100" y="262" font-size="6.5" fill="#ccc">FUEL QTY GAL</text><rect x="95" y="268" width="76" height="4" fill="#e0a100"/><rect x="108" y="268" width="38" height="4" fill="#3bbf4d"/><path d="M133 262 l5 7 l-10 0z" fill="#fff"/><text x="92" y="285" font-size="6" fill="#fff">0</text><text x="125" y="285" font-size="6" fill="#fff">16</text><text x="153" y="285" font-size="6" fill="#fff">32</text><text x="100" y="306" font-size="6.5" fill="#ccc">ELECTRICAL</text><text x="98" y="322" font-size="6" fill="#fff">M   BUS   E</text><text x="95" y="334" font-size="8" fill="#fff">28.0</text><text x="111" y="334" font-size="6" fill="#fff">VOLTS</text><text x="150" y="334" font-size="8" fill="#fff">28.0</text><text x="98" y="346" font-size="6" fill="#fff">M   BATT  S</text><text x="95" y="357" font-size="8" fill="#fff">+70</text><text x="111" y="357" font-size="6" fill="#fff">AMPS</text><text x="150" y="357" font-size="8" fill="#fff">+70</text>';
@@ -414,11 +651,11 @@ var PANELS={
   ['fuelc','Fuel calculations','FFLOW GPH (fuel flow), GAL USED and GAL REM (gallons remaining). Press FOB SYNC after avionics power-up so these are accurate.',150,215,112,62],
   ['fqty','Fuel quantity','Fuel quantity for the left and right tanks, 0 to 32 gallons on the scale.',128,268,100,28],
   ['elec','Electrical','Bus voltage and amps. Bus voltage should be 28 volts plus or minus 1 volt at the ground check.',150,342,112,60],
-  ['map','Navigation map','The map page, with the aircraft symbol, flight plan track and waypoints.',375,225,270,230],
+  ['map','Navigation map','The map page, with the aircraft symbol, flight plan track and waypoints.',372,225,340,230],
   ['sk','MFD softkeys','Softkey buttons along the bottom, with the active page softkey labels above them.',330,392,470,18]]}};
 function renderPanel(){
   var p=view.p||'pfd',m=view.m||'explore',P=PANELS[p];
-  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>G1000 panel</h2><div class="mut">Drawn from the AOM pictures and text, not a photo. Audio panel and standby instrument are not shown.</div><div class="seg" style="margin:10px 0" role="group"><button type="button" data-p="pfd" aria-pressed="'+(p==='pfd')+'">PFD</button><button type="button" data-p="mfd" aria-pressed="'+(p==='mfd')+'">MFD</button></div><div class="seg" style="margin-bottom:12px" role="group"><button type="button" data-m="explore" aria-pressed="'+(m==='explore')+'">Explore</button><button type="button" data-m="quiz" aria-pressed="'+(m==='quiz')+'">Quiz me</button></div>';
+  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>G1000 panel</h2><div class="mut">Drawn from the AOM pictures and text, not a photo. The moving map and terrain are simulated. Audio panel and standby instrument are not shown.</div><div class="seg" style="margin:10px 0" role="group"><button type="button" data-p="pfd" aria-pressed="'+(p==='pfd')+'">PFD</button><button type="button" data-p="mfd" aria-pressed="'+(p==='mfd')+'">MFD</button></div><div class="seg" style="margin-bottom:12px" role="group"><button type="button" data-m="explore" aria-pressed="'+(m==='explore')+'">Explore</button><button type="button" data-m="quiz" aria-pressed="'+(m==='quiz')+'">Quiz me</button></div>';
   h+='<div id="pbox" style="position:relative;width:100%;max-width:720px;margin:0 auto;aspect-ratio:'+P.w+'/'+P.h+'">'+(p==='pfd'?pfdSvg():mfdSvg());
   P.s.forEach(function(s,i){h+='<button type="button" class="hs" data-i="'+i+'" aria-label="'+esc(s[1])+'" style="position:absolute;left:'+((s[3]-s[5]/2)/P.w*100).toFixed(2)+'%;top:'+((s[4]-s[6]/2)/P.h*100).toFixed(2)+'%;width:'+(s[5]/P.w*100).toFixed(2)+'%;height:'+(s[6]/P.h*100).toFixed(2)+'%"></button>'});
   h+='</div><div id="pinfo" class="card" style="margin-top:12px" role="status" aria-live="polite"></div><div class="mut" style="font-size:13px;margin-top:6px">AOM: '+esc(P.ref)+'</div>';
@@ -506,10 +743,10 @@ function start(mode,list,title){if(!list.length)return;run={mode:mode,title:titl
 function record(q,ok){var h=S.h[q.id]||{n:0,c:0};h.n++;if(ok)h.c++;h.last=ok?'c':'w';S.h[q.id]=h;persist()}
 function renderLearn(t){
   var cs=CARDS.filter(function(c){return c.t===t&&okV(c.v)});
-  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>'+esc(T[t])+'</h2>'+(t==='lim'?'<div class="card" style="margin-bottom:12px"><b>Interactive lesson</b><div class="mut" style="font-size:14px;margin:2px 0 10px">Dials, sliders and go or no-go cases instead of a list.</div><button class="btn" id="les" type="button">Start the lesson</button></div>':'')+'<div class="mut" style="margin-bottom:10px">Study cards for '+esc(VERS[S.ver])+'. Each card lists where to read more in the AOM.</div>';
+  var h='<button class="btn sec" id="bk" type="button">Back</button><h2>'+esc(T[t])+'</h2>'+'<div class="card" style="margin-bottom:12px"><b>Interactive lesson</b><div class="mut" style="font-size:14px;margin:2px 0 10px">'+(t==='lim'?'Dials, sliders and go or no-go cases instead of a list.':'Tap, order and slide through this section instead of reading a list.')+'</div><button class="btn" id="les" type="button">Start the lesson</button></div>'+'<div class="mut" style="margin-bottom:10px">Study cards for '+esc(VERS[S.ver])+'. Each card lists where to read more in the AOM.</div>';
   cs.forEach(function(c){h+='<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>'+esc(c.title)+'</b>'+(vtag(c.v)?'<span class="chip">'+vtag(c.v)+'</span>':'')+'</div><ul style="margin:8px 0 6px;padding-left:20px">'+c.pts.map(function(p){return '<li style="margin:4px 0">'+esc(p)+'</li>'}).join('')+'</ul><div class="mut" style="font-size:13px">AOM: '+esc(c.r)+'</div></div>'});
   h+='<div class="row" style="margin-top:14px"><button class="btn" id="pq" type="button">Practice this section</button></div>';
-  app.innerHTML=h;$('#bk').onclick=function(){go('home')};$('#pq').onclick=function(){startPractice(t)};var le=$('#les');if(le)le.onclick=function(){go('lesson');view.step=0;render()}}
+  app.innerHTML=h;$('#bk').onclick=function(){go('home')};$('#pq').onclick=function(){startPractice(t)};var le=$('#les');if(le)le.onclick=function(){if(t==='lim'){go('lesson');view.step=0}else{go('lessonx',t);view.step=0}render()}}
 function renderQ(){
   var it=run.list[run.i],q=it.q,exam=run.mode==='exam',done=it.ans!==null,L='ABC';
   var h='<div class="meta"><span>'+esc(run.title)+' · Question '+(run.i+1)+' of '+run.list.length+'</span><span><span class="chip">'+esc(T[q.t])+'</span>'+(vtag(q.v)?' <span class="chip">'+vtag(q.v)+'</span>':'')+'</span></div>';
