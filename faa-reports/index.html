@@ -42,7 +42,7 @@ a{color:var(--or)}
 <script>
 // Same Microsoft app registration as the practice apps. A Power Automate flow checks the student's token and saves the file to SharePoint.
 var MS={cid:'172b7e73-62e2-42e1-bdb7-8fd2c7494556',tid:'08e61745-5193-422e-b98f-80de1f581f6c',scopes:['User.Read'],
- flow:'' /* paste the upload flow's HTTP URL here */};
+ flow:'https://default08e617455193422eb98f80de1f581f.6c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/12/workflows/2f4fc29521854ac08a75e2b0b1cc229d/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Q0rXe02qcXST-fqFuvpQE86TzpOQSUR3q9VxJH3mJ64'};
 var MAXB=15*1024*1024,OKX=/\.(pdf|jpe?g|png|heic|heif)$/i,q=[],pca=null,who=null,busy=false;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
