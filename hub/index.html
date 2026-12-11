@@ -31,7 +31,7 @@ a{color:inherit}
 .hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(12,21,34,.94) 0%,rgba(12,21,34,.78) 38%,rgba(12,21,34,.25) 72%,rgba(12,21,34,.05) 100%),linear-gradient(180deg,rgba(12,21,34,.55) 0%,rgba(12,21,34,0) 45%)}
 .vbg{position:absolute;inset:0;z-index:0;overflow:hidden;opacity:0;transition:opacity 1.2s ease}
 .vbg.on{opacity:1}
-.vbg iframe{position:absolute;left:0;top:50%;width:100%;height:56.25vw;transform:translateY(-50%);border:0;pointer-events:none}
+.vbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .vtog{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:14px;z-index:3;display:none;font:600 12px Avenir,"Avenir Next","Nunito Sans",system-ui,sans-serif;min-height:34px;padding:6px 12px;border-radius:17px;border:1px solid #ffffff66;background:rgba(12,21,34,.6);color:#fff;cursor:pointer}
 .vtog:hover{background:rgba(12,21,34,.85)}
 .hero .in{position:relative;z-index:2}
@@ -156,10 +156,10 @@ $('q').addEventListener('input',filt);count();
 /* active directory link */
 var links=[].slice.call(document.querySelectorAll('.side a[data-s]'));
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('on',a.getAttribute('data-s')===e.target.getAttribute('data-sec'))})}})},{rootMargin:'-30% 0px -60% 0px'});secs.forEach(function(s){io.observe(s)})}
-/* background video: same YouTube clip as the main website; desktop only, no reduced-motion, no data saver */
+/* background video: same clip as the main website, self-hosted; desktop only, no reduced-motion, no data saver */
 var VID='UoejyMm_j9E',vb=$('vbg'),vt=$('vtog'),vf=null;
 function vstop(){if(vf){vf.parentNode.removeChild(vf);vf=null}vb.classList.remove('on')}
-function vplay(){if(vf)return;vf=document.createElement('iframe');vf.src='https://www.youtube-nocookie.com/embed/'+VID+'?autoplay=1&mute=1&loop=1&playlist='+VID+'&controls=0&disablekb=1&fs=0&rel=0&iv_load_policy=3&playsinline=1&modestbranding=1';vf.setAttribute('allow','autoplay; encrypted-media');vf.setAttribute('tabindex','-1');vf.setAttribute('aria-hidden','true');vf.title='';vf.onload=function(){setTimeout(function(){if(vf)vb.classList.add('on')},1800)};vb.appendChild(vf)}
+function vplay(){if(vf)return;vf=document.createElement('video');vf.src='vid/hero.mp4';vf.poster='img/fleet.jpg';vf.muted=true;vf.loop=true;vf.autoplay=true;vf.playsInline=true;vf.setAttribute('aria-hidden','true');vf.setAttribute('tabindex','-1');vf.oncanplay=function(){setTimeout(function(){vb.classList.add('on')},300)};vb.appendChild(vf);var pr=vf.play();if(pr&&pr.catch)pr.catch(function(){})}
 var okv=window.matchMedia&&matchMedia('(min-width:900px)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!(navigator.connection&&navigator.connection.saveData),off=false;try{off=localStorage.getItem('aeroguard-hub-video')==='off'}catch(e){}
 if(okv){vt.style.display='block';if(off){vt.textContent='Play video';vt.setAttribute('aria-pressed','true')}else vplay();
 vt.onclick=function(){var p=vt.getAttribute('aria-pressed')==='true';if(p){vplay();vt.textContent='Pause video';vt.setAttribute('aria-pressed','false');try{localStorage.removeItem('aeroguard-hub-video')}catch(e){}}else{vstop();vt.textContent='Play video';vt.setAttribute('aria-pressed','true');try{localStorage.setItem('aeroguard-hub-video','off')}catch(e){}}}}
