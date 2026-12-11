@@ -34,7 +34,8 @@ a{color:inherit}
 .vbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;pointer-events:none}
 .vtog{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:14px;z-index:3;display:none;font:600 12px Avenir,"Avenir Next","Nunito Sans",system-ui,sans-serif;min-height:34px;padding:6px 12px;border-radius:17px;border:1px solid #ffffff66;background:rgba(12,21,34,.6);color:#fff;cursor:pointer}
 .vtog:hover{background:rgba(12,21,34,.85)}
-.hero .in{position:relative;z-index:2}
+.hero .in{position:relative;z-index:2;width:100%}
+@media (min-width:701px){.hero{display:flex;align-items:center;padding-block:64px}}
 .hero .eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--or);margin-bottom:10px}
 .hero h1{margin:0 0 8px;font-size:clamp(28px,4.6vw,48px);line-height:1.1;text-shadow:0 2px 14px rgba(0,0,0,.35)}
 .hero p{margin:0;color:#e6ecf6;max-width:62ch;font-size:16px}
